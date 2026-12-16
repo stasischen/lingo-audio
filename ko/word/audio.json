@@ -1,0 +1,214 @@
+{
+ "schema": 1,
+ "model": "fish-drama-3",
+ "items": [
+  {
+   "id": "ko:adj:반갑다",
+   "text": "반갑다",
+   "file": "ko/word/adj-48c0a4d1b5.mp3",
+   "voice": "narrator",
+   "duration": 0.89,
+   "bytes": 7916,
+   "verified": true
+  },
+  {
+   "id": "ko:adj:안녕하다",
+   "text": "안녕하다",
+   "file": "ko/word/adj-e45c59fb76.mp3",
+   "voice": "narrator",
+   "duration": 0.88,
+   "bytes": 7724,
+   "verified": true
+  },
+  {
+   "id": "ko:adv:잘",
+   "text": "잘",
+   "file": "ko/word/adv-f355a3c363.mp3",
+   "voice": "narrator",
+   "duration": 0.55,
+   "bytes": 5228,
+   "verified": true
+  },
+  {
+   "id": "ko:cop:이다",
+   "text": "이다",
+   "file": "ko/word/cop-2be0503e7e.mp3",
+   "voice": "narrator",
+   "duration": 0.55,
+   "bytes": 5036,
+   "verified": true
+  },
+  {
+   "id": "ko:count:씨",
+   "text": "씨",
+   "file": "ko/word/count-a5dd9254ea.mp3",
+   "voice": "narrator",
+   "duration": 0.53,
+   "bytes": 5036,
+   "verified": false,
+   "heard": "C"
+  },
+  {
+   "id": "ko:e:시",
+   "text": "시",
+   "file": "ko/word/e-f1a4c57f83.mp3",
+   "voice": "narrator",
+   "duration": 0.53,
+   "bytes": 4844,
+   "verified": true
+  },
+  {
+   "id": "ko:e:어요",
+   "text": "어요",
+   "file": "ko/word/e-f68451abf4.mp3",
+   "voice": "narrator",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true
+  },
+  {
+   "id": "ko:e:에요",
+   "text": "에요",
+   "file": "ko/word/e-2418101c2f.mp3",
+   "voice": "narrator",
+   "duration": 0.55,
+   "bytes": 5036,
+   "verified": true
+  },
+  {
+   "id": "ko:e:여요",
+   "text": "여요",
+   "file": "ko/word/e-c216a64ec2.mp3",
+   "voice": "narrator",
+   "duration": 0.65,
+   "bytes": 5996,
+   "verified": true
+  },
+  {
+   "id": "ko:intj:네",
+   "text": "네",
+   "file": "ko/word/intj-1a5e11610d.mp3",
+   "voice": "narrator",
+   "duration": 0.48,
+   "bytes": 4652,
+   "verified": true
+  },
+  {
+   "id": "ko:n:이름",
+   "text": "이름",
+   "file": "ko/word/n-17f7c9cf7e.mp3",
+   "voice": "narrator",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true
+  },
+  {
+   "id": "ko:n:처음",
+   "text": "처음",
+   "file": "ko/word/n-51fce27237.mp3",
+   "voice": "narrator",
+   "duration": 0.63,
+   "bytes": 5804,
+   "verified": true
+  },
+  {
+   "id": "ko:p:는",
+   "text": "는",
+   "file": "ko/word/p-185f523e23.mp3",
+   "voice": "narrator",
+   "duration": 0.46,
+   "bytes": 4460,
+   "verified": true
+  },
+  {
+   "id": "ko:p:은",
+   "text": "은",
+   "file": "ko/word/p-7aa960c858.mp3",
+   "voice": "narrator",
+   "duration": 0.47,
+   "bytes": 4460,
+   "verified": true
+  },
+  {
+   "id": "ko:pron:여기",
+   "text": "여기",
+   "file": "ko/word/pron-437afd95f5.mp3",
+   "voice": "narrator",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true
+  },
+  {
+   "id": "ko:pron:저",
+   "text": "저",
+   "file": "ko/word/pron-5e2161a0ac.mp3",
+   "voice": "narrator",
+   "duration": 0.49,
+   "bytes": 4652,
+   "verified": true
+  },
+  {
+   "id": "ko:pron:제",
+   "text": "제",
+   "file": "ko/word/pron-632f84fbe5.mp3",
+   "voice": "narrator",
+   "duration": 0.49,
+   "bytes": 4652,
+   "verified": true
+  },
+  {
+   "id": "ko:prop:민수",
+   "text": "민수",
+   "file": "ko/word/prop-077bac1a0c.mp3",
+   "voice": "narrator",
+   "duration": 0.72,
+   "bytes": 6380,
+   "verified": true
+  },
+  {
+   "id": "ko:prop:유나",
+   "text": "유나",
+   "file": "ko/word/prop-ece8588ee8.mp3",
+   "voice": "narrator",
+   "duration": 0.63,
+   "bytes": 5804,
+   "verified": true
+  },
+  {
+   "id": "ko:prop:지수",
+   "text": "지수",
+   "file": "ko/word/prop-0ba1ce0cb7.mp3",
+   "voice": "narrator",
+   "duration": 0.67,
+   "bytes": 5996,
+   "verified": true
+  },
+  {
+   "id": "ko:prop:지원",
+   "text": "지원",
+   "file": "ko/word/prop-c10295da21.mp3",
+   "voice": "narrator",
+   "duration": 0.64,
+   "bytes": 5804,
+   "verified": true
+  },
+  {
+   "id": "ko:v:부탁하다",
+   "text": "부탁하다",
+   "file": "ko/word/v-8042086eab.mp3",
+   "voice": "narrator",
+   "duration": 0.89,
+   "bytes": 7916,
+   "verified": true
+  },
+  {
+   "id": "ko:v:하다",
+   "text": "하다",
+   "file": "ko/word/v-353d57ca3e.mp3",
+   "voice": "narrator",
+   "duration": 0.53,
+   "bytes": 5036,
+   "verified": true
+  }
+ ]
+}
