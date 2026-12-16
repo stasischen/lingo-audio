@@ -1,0 +1,133 @@
+{
+ "schema": 1,
+ "model": "fish-drama-3",
+ "items": [
+  {
+   "id": "ex.ko.s.ko-a1-l001.000001",
+   "text": "안녕하세요. 여기 처음이에요.",
+   "file": "ko/lesson/ko-a1-l001/s000001-03fb5e.mp3",
+   "voice": "yuna",
+   "duration": 2.67,
+   "bytes": 22124,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000002",
+   "text": "안녕하세요. 저는 민수예요.",
+   "file": "ko/lesson/ko-a1-l001/s000002-5909b0.mp3",
+   "voice": "minsu",
+   "duration": 2.19,
+   "bytes": 18284,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000003",
+   "text": "제 이름은 유나예요. 반가워요.",
+   "file": "ko/lesson/ko-a1-l001/s000003-bf7b5e.mp3",
+   "voice": "yuna",
+   "duration": 2.79,
+   "bytes": 23084,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000004",
+   "text": "유나 씨, 반가워요.",
+   "file": "ko/lesson/ko-a1-l001/s000004-65be23.mp3",
+   "voice": "minsu",
+   "duration": 1.71,
+   "bytes": 14444,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000005",
+   "text": "네, 민수 씨. 잘 부탁해요.",
+   "file": "ko/lesson/ko-a1-l001/s000005-62d7c6.mp3",
+   "voice": "yuna",
+   "duration": 2.43,
+   "bytes": 20204,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000010",
+   "text": "저는 유나예요.",
+   "file": "ko/lesson/ko-a1-l001/s000010-067bcf.mp3",
+   "voice": "narrator",
+   "duration": 1.3,
+   "bytes": 11180,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000011",
+   "text": "안녕하세요.",
+   "file": "ko/lesson/ko-a1-l001/s000011-e385a5.mp3",
+   "voice": "narrator",
+   "duration": 0.94,
+   "bytes": 8300,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000013",
+   "text": "처음 해요.",
+   "file": "ko/lesson/ko-a1-l001/s000013-40ac94.mp3",
+   "voice": "narrator",
+   "duration": 0.91,
+   "bytes": 7916,
+   "verified": false,
+   "heard": "처음에요"
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000014",
+   "text": "민수예요.",
+   "file": "ko/lesson/ko-a1-l001/s000014-1d8ae9.mp3",
+   "voice": "narrator",
+   "duration": 0.95,
+   "bytes": 8300,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000015",
+   "text": "처음이에요.",
+   "file": "ko/lesson/ko-a1-l001/s000015-419d82.mp3",
+   "voice": "narrator",
+   "duration": 1.01,
+   "bytes": 8876,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000016",
+   "text": "제 이름은 민수예요.",
+   "file": "ko/lesson/ko-a1-l001/s000016-0cdfe1.mp3",
+   "voice": "narrator",
+   "duration": 1.75,
+   "bytes": 14636,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000017",
+   "text": "반가워요.",
+   "file": "ko/lesson/ko-a1-l001/s000017-341541.mp3",
+   "voice": "narrator",
+   "duration": 0.95,
+   "bytes": 8300,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000018",
+   "text": "지수예요.",
+   "file": "ko/lesson/ko-a1-l001/s000018-d63c54.mp3",
+   "voice": "narrator",
+   "duration": 0.87,
+   "bytes": 7724,
+   "verified": true
+  },
+  {
+   "id": "ex.ko.s.ko-a1-l001.000019",
+   "text": "지원이에요.",
+   "file": "ko/lesson/ko-a1-l001/s000019-9f611f.mp3",
+   "voice": "narrator",
+   "duration": 0.98,
+   "bytes": 8492,
+   "verified": true
+  }
+ ]
+}
