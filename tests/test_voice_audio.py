@@ -84,3 +84,17 @@ def test_whisper_comparison_preserves_korean_differences():
     assert not same('천희진 씨예요?', '천이쥔 씨예요?')
     assert not same('C', '씨')
     assert not same('안녕하세요 OK', '안녕하세요.')
+
+
+def test_acceptance_only_covers_reviewed_bytes(tmp_path, monkeypatch):
+    import hashlib
+    monkeypatch.setattr(v, 'ROOT', tmp_path)
+    item = {'id': 'ko:count:씨', 'text': '씨', 'voice': 'narrator', 'file': 'a.mp3'}
+    clip = tmp_path / item['file']
+    clip.write_bytes(b'one')
+    approval = {'by': 'Max', 'date': '2026-12-16', 'sha256': hashlib.sha256(b'one').hexdigest()}
+    old = {v.item_key(item): {**item, 'verified': False, 'manual_acceptance': approval}}
+    assert v.status(item, old) == 'ok'
+    assert v.status({**item, 'text': 'changed'}, old) == '過期'
+    clip.write_bytes(b'two')
+    assert v.status(item, old) == 'Whisper 未通過'
