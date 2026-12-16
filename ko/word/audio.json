@@ -1,0 +1,456 @@
+{
+ "schema": 1,
+ "model": "fish-drama-3",
+ "items": [
+  {
+   "id": "ko:adj:반갑다",
+   "text": "반갑다",
+   "file": "ko/word/adj-48c0a4d1b5.mp3",
+   "voice": "narrator",
+   "duration": 0.89,
+   "bytes": 7916,
+   "verified": true,
+   "heard": "반갑다.",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:adj:안녕하다",
+   "text": "안녕하다",
+   "file": "ko/word/adj-e45c59fb76.mp3",
+   "voice": "narrator",
+   "duration": 0.88,
+   "bytes": 7724,
+   "verified": true,
+   "heard": "안녕하다.",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:adv:어서",
+   "text": "어서",
+   "voice": "narrator",
+   "file": "ko/word/adv-ca012ea2d1.mp3",
+   "duration": 0.64,
+   "bytes": 5804,
+   "verified": true,
+   "heard": "어서",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:cop:이다",
+   "text": "이다",
+   "file": "ko/word/cop-2be0503e7e.mp3",
+   "voice": "narrator",
+   "duration": 0.55,
+   "bytes": 5036,
+   "verified": true,
+   "heard": "이다.",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:count:씨",
+   "text": "씨",
+   "voice": "narrator",
+   "file": "ko/word/count-a5dd9254ea.mp3",
+   "duration": 0.53,
+   "bytes": 5036,
+   "verified": false,
+   "heard": "C",
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "fc3e412a50dd71bb63939f63865d7170c4b8454ba34d1e31b85f6e49ebe14596"
+   }
+  },
+  {
+   "id": "ko:e:세요",
+   "text": "세요",
+   "voice": "narrator",
+   "file": "ko/word/e-75916b4531.mp3",
+   "duration": 0.63,
+   "bytes": 5804,
+   "verified": false,
+   "heard": "새요",
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "04c3d4dc111673a3de632c36862e95f49f203be07634d0d4cad4f4680b107083"
+   }
+  },
+  {
+   "id": "ko:e:어요",
+   "text": "어요",
+   "file": "ko/word/e-f68451abf4.mp3",
+   "voice": "narrator",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true,
+   "heard": "어요?",
+   "verification_model": "mlx-community/whisper-large-v3-mlx"
+  },
+  {
+   "id": "ko:e:에요",
+   "text": "에요",
+   "file": "ko/word/e-2418101c2f.mp3",
+   "voice": "narrator",
+   "duration": 0.55,
+   "bytes": 5036,
+   "verified": true,
+   "heard": "에요",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:intj:네",
+   "text": "네",
+   "file": "ko/word/intj-1a5e11610d.mp3",
+   "voice": "narrator",
+   "duration": 0.48,
+   "bytes": 4652,
+   "verified": true,
+   "heard": "네.",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:간호사",
+   "text": "간호사",
+   "voice": "narrator",
+   "file": "ko/word/n-4788891011.mp3",
+   "duration": 0.77,
+   "bytes": 6764,
+   "verified": true,
+   "heard": "간호사",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:바리스타",
+   "text": "바리스타",
+   "voice": "narrator",
+   "file": "ko/word/n-dc6b300ed7.mp3",
+   "duration": 0.88,
+   "bytes": 7724,
+   "verified": true,
+   "heard": "바리스타",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:반",
+   "text": "반",
+   "voice": "narrator",
+   "file": "ko/word/n-86248bdf1e.mp3",
+   "duration": 0.49,
+   "bytes": 4652,
+   "verified": true,
+   "heard": "반",
+   "verification_model": "mlx-community/whisper-large-v3-mlx"
+  },
+  {
+   "id": "ko:n:사람",
+   "text": "사람",
+   "voice": "narrator",
+   "file": "ko/word/n-1bc725c370.mp3",
+   "duration": 0.63,
+   "bytes": 5804,
+   "verified": true,
+   "heard": "사람",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:선생님",
+   "text": "선생님",
+   "voice": "narrator",
+   "file": "ko/word/n-38edeb67a5.mp3",
+   "duration": 0.84,
+   "bytes": 7532,
+   "verified": true,
+   "heard": "선생님",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:엔지니어",
+   "text": "엔지니어",
+   "voice": "narrator",
+   "file": "ko/word/n-ddced44b2f.mp3",
+   "duration": 0.85,
+   "bytes": 7532,
+   "verified": true,
+   "heard": "엔지니어",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:이름",
+   "text": "이름",
+   "file": "ko/word/n-17f7c9cf7e.mp3",
+   "voice": "narrator",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true,
+   "heard": "이름",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:처음",
+   "text": "처음",
+   "file": "ko/word/n-51fce27237.mp3",
+   "voice": "narrator",
+   "duration": 0.63,
+   "bytes": 5804,
+   "verified": true,
+   "heard": "처음",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:친구",
+   "text": "친구",
+   "voice": "narrator",
+   "file": "ko/word/n-fee7dd0e90.mp3",
+   "duration": 0.64,
+   "bytes": 5804,
+   "verified": true,
+   "heard": "친구",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:학생",
+   "text": "학생",
+   "voice": "narrator",
+   "file": "ko/word/n-43a01c83c9.mp3",
+   "duration": 0.71,
+   "bytes": 6380,
+   "verified": true,
+   "heard": "학생",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:n:회사원",
+   "text": "회사원",
+   "voice": "narrator",
+   "file": "ko/word/n-b2a74f5f00.mp3",
+   "duration": 0.77,
+   "bytes": 6956,
+   "verified": true,
+   "heard": "회사원",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:p:는",
+   "text": "는",
+   "file": "ko/word/p-185f523e23.mp3",
+   "voice": "narrator",
+   "duration": 0.46,
+   "bytes": 4460,
+   "verified": true,
+   "heard": "는",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:p:요",
+   "text": "요",
+   "voice": "narrator",
+   "file": "ko/word/p-2d192d90a2.mp3",
+   "duration": 0.49,
+   "bytes": 4652,
+   "verified": true,
+   "heard": "요",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:p:은",
+   "text": "은",
+   "file": "ko/word/p-7aa960c858.mp3",
+   "voice": "narrator",
+   "duration": 0.47,
+   "bytes": 4460,
+   "verified": true,
+   "heard": "은",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:pron:우리",
+   "text": "우리",
+   "voice": "narrator",
+   "file": "ko/word/pron-a8dd9d955d.mp3",
+   "duration": 0.52,
+   "bytes": 4844,
+   "verified": true,
+   "heard": "우리",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:pron:저",
+   "text": "저",
+   "file": "ko/word/pron-5e2161a0ac.mp3",
+   "voice": "narrator",
+   "duration": 0.49,
+   "bytes": 4652,
+   "verified": true,
+   "heard": "저",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:pron:제",
+   "text": "제",
+   "file": "ko/word/pron-632f84fbe5.mp3",
+   "voice": "narrator",
+   "duration": 0.49,
+   "bytes": 4652,
+   "verified": true,
+   "heard": "제",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:대만",
+   "text": "대만",
+   "voice": "narrator",
+   "file": "ko/word/prop-554099eec5.mp3",
+   "duration": 0.65,
+   "bytes": 5804,
+   "verified": true,
+   "heard": "대만",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:독일",
+   "text": "독일",
+   "voice": "narrator",
+   "file": "ko/word/prop-420ba0fc92.mp3",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true,
+   "heard": "독일",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:루카스",
+   "text": "루카스",
+   "voice": "narrator",
+   "file": "ko/word/prop-6b3c328f93.mp3",
+   "duration": 0.91,
+   "bytes": 7916,
+   "verified": true,
+   "heard": "루카스",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:마이클",
+   "text": "마이클",
+   "voice": "narrator",
+   "file": "ko/word/prop-fea94e3da7.mp3",
+   "duration": 0.77,
+   "bytes": 6764,
+   "verified": true,
+   "heard": "마이클",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:사토",
+   "text": "사토",
+   "voice": "narrator",
+   "file": "ko/word/prop-513d65f3a6.mp3",
+   "duration": 0.69,
+   "bytes": 6188,
+   "verified": true,
+   "heard": "사토",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:유키",
+   "text": "유키",
+   "voice": "narrator",
+   "file": "ko/word/prop-00ab503651.mp3",
+   "duration": 0.72,
+   "bytes": 6572,
+   "verified": true,
+   "heard": "유키",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:일본",
+   "text": "일본",
+   "voice": "narrator",
+   "file": "ko/word/prop-4cac245753.mp3",
+   "duration": 0.64,
+   "bytes": 5804,
+   "verified": true,
+   "heard": "일본",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:천이쥔",
+   "text": "천이쥔",
+   "voice": "narrator",
+   "file": "ko/word/prop-1a9630e3c4.mp3",
+   "duration": 0.88,
+   "bytes": 7724,
+   "verified": false,
+   "heard": "천희진",
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "cf6ddba7e92d9de04c4428088df7add0fbd8a720f1484ae8756dbafab135e940"
+   }
+  },
+  {
+   "id": "ko:prop:캐나다",
+   "text": "캐나다",
+   "voice": "narrator",
+   "file": "ko/word/prop-bdb44a320c.mp3",
+   "duration": 0.68,
+   "bytes": 6188,
+   "verified": true,
+   "heard": "캐나다",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:타나왓",
+   "text": "타나왓",
+   "voice": "narrator",
+   "file": "ko/word/prop-4bfb92510a.mp3",
+   "duration": 0.64,
+   "bytes": 5804,
+   "verified": false,
+   "heard": "탄아와트",
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "585fe13bddbdf929865865916de1fafe874ad80698878223b4bf4e6beb69d834"
+   }
+  },
+  {
+   "id": "ko:prop:태국",
+   "text": "태국",
+   "voice": "narrator",
+   "file": "ko/word/prop-c827743748.mp3",
+   "duration": 0.5,
+   "bytes": 4652,
+   "verified": true,
+   "heard": "태국",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+   "id": "ko:prop:한소라",
+   "text": "한소라",
+   "voice": "narrator",
+   "file": "ko/word/prop-dec461d1f2.mp3",
+   "duration": 0.81,
+   "bytes": 7148,
+   "verified": true,
+   "heard": "한소라",
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "synthesis_text": "한 소라"
+  },
+  {
+   "id": "ko:v:오다",
+   "text": "오다",
+   "voice": "narrator",
+   "file": "ko/word/v-1a4e22eab0.mp3",
+   "duration": 0.58,
+   "bytes": 5420,
+   "verified": true,
+   "heard": "5다.",
+   "verification_model": "mlx-community/whisper-large-v3-turbo"
+  }
+ ]
+}

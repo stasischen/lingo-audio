@@ -1,0 +1,69 @@
+{"id": "ex.ko.s.ko-a1-l001.000001", "voice": "ijwin", "kind": "句子", "seconds": 6.5, "tries": 1, "bytes": 8684, "duration": 1.01, "verified": true, "heard": "안녕하세요."}
+{"id": "ex.ko.s.ko-a1-l001.000001", "voice": "narrator", "kind": "句子", "seconds": 3.8, "tries": 1, "bytes": 8300, "duration": 0.94, "verified": true, "heard": "안녕하세요."}
+{"id": "ex.ko.s.ko-a1-l001.000001", "voice": "sora", "kind": "句子", "seconds": 3.8, "tries": 1, "bytes": 8300, "duration": 0.94, "verified": true, "heard": "안녕하세요."}
+{"id": "ex.ko.s.ko-a1-l001.000002", "voice": "narrator", "kind": "句子", "seconds": 38.4, "tries": 6, "bytes": 10604, "duration": 1.24, "verified": false, "heard": "천희준 씨예요?"}
+{"id": "ex.ko.s.ko-a1-l001.000002", "voice": "sora", "kind": "句子", "seconds": 28.7, "tries": 6, "bytes": 10604, "duration": 1.24, "verified": false, "heard": "천희준 씨예요?"}
+{"id": "ex.ko.s.ko-a1-l001.000008", "voice": "narrator", "kind": "句子", "seconds": 4.9, "tries": 1, "bytes": 18092, "duration": 2.18, "verified": true, "heard": "제 이름은 사토유키예요."}
+{"id": "ex.ko.s.ko-a1-l001.000008", "voice": "yuki", "kind": "句子", "seconds": 4.8, "tries": 1, "bytes": 19244, "duration": 2.32, "verified": true, "heard": "제 이름은 사토유키예요."}
+{"id": "ex.ko.s.ko-a1-l001.000010", "voice": "narrator", "kind": "句子", "seconds": 4.0, "tries": 1, "bytes": 8684, "duration": 1.0, "verified": true, "heard": "간호사예요."}
+{"id": "ex.ko.s.ko-a1-l001.000010", "voice": "yuki", "kind": "句子", "seconds": 4.3, "tries": 1, "bytes": 9260, "duration": 1.08, "verified": true, "heard": "간호사예요."}
+{"id": "ex.ko.s.ko-a1-l001.000012", "voice": "ijwin", "kind": "句子", "seconds": 4.5, "tries": 1, "bytes": 14252, "duration": 1.7, "verified": true, "heard": "저는 대만 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000012", "voice": "narrator", "kind": "句子", "seconds": 4.8, "tries": 1, "bytes": 14252, "duration": 1.69, "verified": true, "heard": "저는 대만 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000023", "voice": "ijwin", "kind": "句子", "seconds": 29.5, "tries": 6, "bytes": 17516, "duration": 2.1, "verified": false, "heard": "네, 천희진이에요"}
+{"id": "ex.ko.s.ko-a1-l001.000023", "voice": "narrator", "kind": "句子", "seconds": 27.8, "tries": 6, "bytes": 15980, "duration": 1.9, "verified": false, "heard": "네, 천희진이에요"}
+{"id": "ex.ko.s.ko-a1-l001.000024", "voice": "ijwin", "kind": "句子", "seconds": 4.1, "tries": 1, "bytes": 8300, "duration": 0.95, "verified": true, "heard": "처음이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000025", "voice": "narrator", "kind": "句子", "seconds": 28.8, "tries": 6, "bytes": 16364, "duration": 1.97, "verified": false, "heard": "어서 오세요 천희준씨"}
+{"id": "ex.ko.s.ko-a1-l001.000025", "voice": "sora", "kind": "句子", "seconds": 27.5, "tries": 6, "bytes": 16364, "duration": 1.97, "verified": false, "heard": "어서 오세요 천희준씨"}
+{"id": "ex.ko.s.ko-a1-l001.000026", "voice": "narrator", "kind": "句子", "seconds": 4.7, "tries": 1, "bytes": 16748, "duration": 2.0, "verified": true, "heard": "제 이름은 한소라예요."}
+{"id": "ex.ko.s.ko-a1-l001.000026", "voice": "sora", "kind": "句子", "seconds": 4.7, "tries": 1, "bytes": 16748, "duration": 2.0, "verified": true, "heard": "제 이름은 한소라예요."}
+{"id": "ex.ko.s.ko-a1-l001.000027", "voice": "narrator", "kind": "句子", "seconds": 3.9, "tries": 1, "bytes": 10988, "duration": 1.3, "verified": true, "heard": "일본 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000027", "voice": "yuki", "kind": "句子", "seconds": 4.1, "tries": 1, "bytes": 11564, "duration": 1.37, "verified": true, "heard": "일본 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000028", "voice": "narrator", "kind": "句子", "seconds": 24.7, "tries": 6, "bytes": 10412, "duration": 1.21, "verified": false, "heard": "천희준 씨는요?"}
+{"id": "ex.ko.s.ko-a1-l001.000028", "voice": "sora", "kind": "句子", "seconds": 24.7, "tries": 6, "bytes": 10412, "duration": 1.21, "verified": false, "heard": "천희준 씨는요?"}
+{"id": "ex.ko.s.ko-a1-l001.000029", "voice": "ijwin", "kind": "句子", "seconds": 3.8, "tries": 1, "bytes": 8876, "duration": 1.02, "verified": true, "heard": "회사원이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000029", "voice": "narrator", "kind": "句子", "seconds": 3.8, "tries": 1, "bytes": 9260, "duration": 1.06, "verified": true, "heard": "회사원이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000031", "voice": "narrator", "kind": "句子", "seconds": 31.4, "tries": 6, "bytes": 14828, "duration": 1.75, "verified": false, "heard": "반가워요 천희준씨."}
+{"id": "ex.ko.s.ko-a1-l001.000031", "voice": "yuki", "kind": "句子", "seconds": 28.5, "tries": 6, "bytes": 16364, "duration": 1.96, "verified": false, "heard": "반가워요, 천희준 씨."}
+{"id": "ex.ko.s.ko-a1-l001.000032", "voice": "ijwin", "kind": "句子", "seconds": 4.5, "tries": 1, "bytes": 16364, "duration": 1.96, "verified": true, "heard": "반가워요 유키씨"}
+{"id": "ex.ko.s.ko-a1-l001.000032", "voice": "narrator", "kind": "句子", "seconds": 4.3, "tries": 1, "bytes": 13292, "duration": 1.57, "verified": true, "heard": "반가워요 유키씨."}
+{"id": "ex.ko.s.ko-a1-l001.000033", "voice": "narrator", "kind": "句子", "seconds": 4.9, "tries": 1, "bytes": 18284, "duration": 2.19, "verified": true, "heard": "마이클 씨는 캐나다 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000035", "voice": "narrator", "kind": "句子", "seconds": 29.9, "tries": 6, "bytes": 17324, "duration": 2.09, "verified": false, "heard": "타나와 씨는 태국 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000037", "voice": "narrator", "kind": "句子", "seconds": 5.0, "tries": 1, "bytes": 18284, "duration": 2.19, "verified": true, "heard": "루카스 씨는 독일 사람이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000039", "voice": "narrator", "kind": "句子", "seconds": 8.8, "tries": 2, "bytes": 12908, "duration": 1.51, "verified": true, "heard": "저는 선생님이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000039", "voice": "sora", "kind": "句子", "seconds": 9.2, "tries": 2, "bytes": 12908, "duration": 1.51, "verified": true, "heard": "저는 선생님이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000040", "voice": "narrator", "kind": "句子", "seconds": 4.5, "tries": 1, "bytes": 11372, "duration": 1.33, "verified": true, "heard": "우리 반 친구예요."}
+{"id": "ex.ko.s.ko-a1-l001.000041", "voice": "narrator", "kind": "句子", "seconds": 3.6, "tries": 1, "bytes": 8876, "duration": 1.02, "verified": true, "heard": "학생이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000042", "voice": "narrator", "kind": "句子", "seconds": 3.6, "tries": 1, "bytes": 9644, "duration": 1.13, "verified": true, "heard": "바리스타예요."}
+{"id": "ex.ko.s.ko-a1-l001.000043", "voice": "narrator", "kind": "句子", "seconds": 5.5, "tries": 1, "bytes": 9836, "duration": 1.14, "verified": true, "heard": "엔지니어예요."}
+{"id": "ex.ko.s.ko-a1-l001.000044", "voice": "ijwin", "kind": "句子", "seconds": 30.8, "tries": 6, "bytes": 15404, "duration": 1.84, "verified": false, "heard": "제 이름은 천희진이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000044", "voice": "narrator", "kind": "句子", "seconds": 32.3, "tries": 6, "bytes": 18476, "duration": 2.22, "verified": false, "heard": "제 이름은 천희준이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000065", "voice": "narrator", "kind": "句子", "seconds": 10.1, "tries": 1, "bytes": 29036, "duration": 3.54, "verified": true, "heard": "마이클 씨는 캐나다 사람이에요, 학생이에요."}
+{"id": "ex.ko.s.ko-a1-l001.000066", "voice": "narrator", "kind": "句子", "seconds": 105.9, "tries": 6, "bytes": 97004, "duration": 12.04, "verified": false, "heard": "마이클 씨는 캐나다 사람이에요, 학생이에요. 타나와 씨는 태국 사람이에요, 바리스타예요. 루카스 씨는 독일 사람이에요, 엔지니어예요."}
+{"id": "ex.ko.s.ko-a1-l001.000067", "voice": "narrator", "kind": "句子", "seconds": 75.9, "tries": 6, "bytes": 62636, "duration": 7.74, "verified": false, "heard": "타나와 씨는 태국 사람이에요, 바리스타예요. 루카스 씨는 독일 사람이에요, 엔지니어예요."}
+{"id": "ko:adv:어서", "voice": "narrator", "kind": "單字", "seconds": 4.5, "tries": 1, "bytes": 5804, "duration": 0.64, "verified": true, "heard": "어서"}
+{"id": "ko:count:씨", "voice": "narrator", "kind": "單字", "seconds": 28.2, "tries": 6, "bytes": 5036, "duration": 0.53, "verified": false, "heard": "C"}
+{"id": "ko:e:세요", "voice": "narrator", "kind": "單字", "seconds": 24.4, "tries": 6, "bytes": 5804, "duration": 0.63, "verified": false, "heard": "새요"}
+{"id": "ko:n:간호사", "voice": "narrator", "kind": "單字", "seconds": 3.4, "tries": 1, "bytes": 6764, "duration": 0.77, "verified": true, "heard": "간호사"}
+{"id": "ko:n:바리스타", "voice": "narrator", "kind": "單字", "seconds": 3.5, "tries": 1, "bytes": 7724, "duration": 0.88, "verified": true, "heard": "바리스타"}
+{"id": "ko:n:반", "voice": "narrator", "kind": "單字", "seconds": 3.4, "tries": 1, "bytes": 4652, "duration": 0.49, "verified": true, "heard": "반"}
+{"id": "ko:n:사람", "voice": "narrator", "kind": "單字", "seconds": 3.1, "tries": 1, "bytes": 5804, "duration": 0.63, "verified": true, "heard": "사람"}
+{"id": "ko:n:선생님", "voice": "narrator", "kind": "單字", "seconds": 3.2, "tries": 1, "bytes": 7532, "duration": 0.84, "verified": true, "heard": "선생님"}
+{"id": "ko:n:엔지니어", "voice": "narrator", "kind": "單字", "seconds": 3.3, "tries": 1, "bytes": 7532, "duration": 0.85, "verified": true, "heard": "엔지니어"}
+{"id": "ko:n:친구", "voice": "narrator", "kind": "單字", "seconds": 3.1, "tries": 1, "bytes": 5804, "duration": 0.64, "verified": true, "heard": "친구"}
+{"id": "ko:n:학생", "voice": "narrator", "kind": "單字", "seconds": 3.1, "tries": 1, "bytes": 6380, "duration": 0.71, "verified": true, "heard": "학생"}
+{"id": "ko:n:회사원", "voice": "narrator", "kind": "單字", "seconds": 3.2, "tries": 1, "bytes": 6956, "duration": 0.77, "verified": true, "heard": "회사원"}
+{"id": "ko:p:요", "voice": "narrator", "kind": "單字", "seconds": 3.5, "tries": 1, "bytes": 4652, "duration": 0.49, "verified": true, "heard": "요"}
+{"id": "ko:pron:우리", "voice": "narrator", "kind": "單字", "seconds": 3.0, "tries": 1, "bytes": 4844, "duration": 0.52, "verified": true, "heard": "우리"}
+{"id": "ko:prop:대만", "voice": "narrator", "kind": "單字", "seconds": 3.9, "tries": 1, "bytes": 5804, "duration": 0.65, "verified": true, "heard": "대만"}
+{"id": "ko:prop:독일", "voice": "narrator", "kind": "單字", "seconds": 3.3, "tries": 1, "bytes": 5420, "duration": 0.58, "verified": true, "heard": "독일"}
+{"id": "ko:prop:루카스", "voice": "narrator", "kind": "單字", "seconds": 3.4, "tries": 1, "bytes": 7916, "duration": 0.91, "verified": true, "heard": "루카스"}
+{"id": "ko:prop:마이클", "voice": "narrator", "kind": "單字", "seconds": 3.2, "tries": 1, "bytes": 6764, "duration": 0.77, "verified": true, "heard": "마이클"}
+{"id": "ko:prop:사토", "voice": "narrator", "kind": "單字", "seconds": 3.2, "tries": 1, "bytes": 6188, "duration": 0.69, "verified": true, "heard": "사토."}
+{"id": "ko:prop:유키", "voice": "narrator", "kind": "單字", "seconds": 3.1, "tries": 1, "bytes": 6572, "duration": 0.72, "verified": true, "heard": "유키"}
+{"id": "ko:prop:일본", "voice": "narrator", "kind": "單字", "seconds": 2.9, "tries": 1, "bytes": 5804, "duration": 0.64, "verified": true, "heard": "일본"}
+{"id": "ko:prop:천이쥔", "voice": "narrator", "kind": "單字", "seconds": 20.2, "tries": 6, "bytes": 7724, "duration": 0.88, "verified": false, "heard": "천희준"}
+{"id": "ko:prop:캐나다", "voice": "narrator", "kind": "單字", "seconds": 4.7, "tries": 1, "bytes": 6188, "duration": 0.68, "verified": true, "heard": "캐나다"}
+{"id": "ko:prop:타나왓", "voice": "narrator", "kind": "單字", "seconds": 27.0, "tries": 6, "bytes": 5804, "duration": 0.64, "verified": false, "heard": "타나와"}
+{"id": "ko:prop:태국", "voice": "narrator", "kind": "單字", "seconds": 4.0, "tries": 1, "bytes": 4652, "duration": 0.5, "verified": true, "heard": "태국"}
+{"id": "ko:prop:한소라", "voice": "narrator", "kind": "單字", "seconds": 24.5, "tries": 6, "bytes": 6764, "duration": 0.75, "verified": false, "heard": "한솔아"}
+{"id": "ko:v:오다", "voice": "narrator", "kind": "單字", "seconds": 3.0, "tries": 1, "bytes": 5420, "duration": 0.58, "verified": true, "heard": "5다"}

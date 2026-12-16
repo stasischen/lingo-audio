@@ -1,0 +1,335 @@
+[
+ {
+  "id": "ex.ko.s.ko-a1-l001.000001",
+  "kind": "句子",
+  "seconds": 6.6,
+  "tries": 1,
+  "bytes": 22124,
+  "duration": 2.67,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000002",
+  "kind": "句子",
+  "seconds": 5.3,
+  "tries": 1,
+  "bytes": 18284,
+  "duration": 2.19,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000003",
+  "kind": "句子",
+  "seconds": 5.8,
+  "tries": 1,
+  "bytes": 23084,
+  "duration": 2.79,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000004",
+  "kind": "句子",
+  "seconds": 4.7,
+  "tries": 1,
+  "bytes": 14444,
+  "duration": 1.71,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000005",
+  "kind": "句子",
+  "seconds": 5.0,
+  "tries": 1,
+  "bytes": 20204,
+  "duration": 2.43,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000010",
+  "kind": "句子",
+  "seconds": 4.2,
+  "tries": 1,
+  "bytes": 11180,
+  "duration": 1.3,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000011",
+  "kind": "句子",
+  "seconds": 3.3,
+  "tries": 1,
+  "bytes": 8300,
+  "duration": 0.94,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000013",
+  "kind": "句子",
+  "seconds": 21.1,
+  "tries": 6,
+  "bytes": 7916,
+  "duration": 0.91,
+  "verified": false
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000014",
+  "kind": "句子",
+  "seconds": 3.6,
+  "tries": 1,
+  "bytes": 8300,
+  "duration": 0.95,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000015",
+  "kind": "句子",
+  "seconds": 3.7,
+  "tries": 1,
+  "bytes": 8876,
+  "duration": 1.01,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000016",
+  "kind": "句子",
+  "seconds": 4.6,
+  "tries": 1,
+  "bytes": 14636,
+  "duration": 1.75,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000017",
+  "kind": "句子",
+  "seconds": 3.5,
+  "tries": 1,
+  "bytes": 8300,
+  "duration": 0.95,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000018",
+  "kind": "句子",
+  "seconds": 3.4,
+  "tries": 1,
+  "bytes": 7724,
+  "duration": 0.87,
+  "verified": true
+ },
+ {
+  "id": "ex.ko.s.ko-a1-l001.000019",
+  "kind": "句子",
+  "seconds": 3.7,
+  "tries": 1,
+  "bytes": 8492,
+  "duration": 0.98,
+  "verified": true
+ },
+ {
+  "id": "ko:adj:반갑다",
+  "kind": "單字",
+  "seconds": 3.5,
+  "tries": 1,
+  "bytes": 7916,
+  "duration": 0.89,
+  "verified": true
+ },
+ {
+  "id": "ko:adj:안녕하다",
+  "kind": "單字",
+  "seconds": 3.5,
+  "tries": 1,
+  "bytes": 7724,
+  "duration": 0.88,
+  "verified": true
+ },
+ {
+  "id": "ko:adv:잘",
+  "kind": "單字",
+  "seconds": 3.0,
+  "tries": 1,
+  "bytes": 5228,
+  "duration": 0.55,
+  "verified": true
+ },
+ {
+  "id": "ko:cop:이다",
+  "kind": "單字",
+  "seconds": 3.1,
+  "tries": 1,
+  "bytes": 5036,
+  "duration": 0.55,
+  "verified": true
+ },
+ {
+  "id": "ko:count:씨",
+  "kind": "單字",
+  "seconds": 17.8,
+  "tries": 6,
+  "bytes": 5036,
+  "duration": 0.53,
+  "verified": false
+ },
+ {
+  "id": "ko:e:시",
+  "kind": "單字",
+  "seconds": 8.4,
+  "tries": 2,
+  "bytes": 4844,
+  "duration": 0.53,
+  "verified": true
+ },
+ {
+  "id": "ko:e:어요",
+  "kind": "單字",
+  "seconds": 2.9,
+  "tries": 1,
+  "bytes": 5420,
+  "duration": 0.58,
+  "verified": true
+ },
+ {
+  "id": "ko:e:에요",
+  "kind": "單字",
+  "seconds": 2.7,
+  "tries": 1,
+  "bytes": 5036,
+  "duration": 0.55,
+  "verified": true
+ },
+ {
+  "id": "ko:e:여요",
+  "kind": "單字",
+  "seconds": 3.0,
+  "tries": 1,
+  "bytes": 5996,
+  "duration": 0.65,
+  "verified": true
+ },
+ {
+  "id": "ko:intj:네",
+  "kind": "單字",
+  "seconds": 3.0,
+  "tries": 1,
+  "bytes": 4652,
+  "duration": 0.48,
+  "verified": true
+ },
+ {
+  "id": "ko:n:이름",
+  "kind": "單字",
+  "seconds": 3.0,
+  "tries": 1,
+  "bytes": 5420,
+  "duration": 0.58,
+  "verified": true
+ },
+ {
+  "id": "ko:n:처음",
+  "kind": "單字",
+  "seconds": 2.9,
+  "tries": 1,
+  "bytes": 5804,
+  "duration": 0.63,
+  "verified": true
+ },
+ {
+  "id": "ko:p:는",
+  "kind": "單字",
+  "seconds": 2.9,
+  "tries": 1,
+  "bytes": 4460,
+  "duration": 0.46,
+  "verified": true
+ },
+ {
+  "id": "ko:p:은",
+  "kind": "單字",
+  "seconds": 2.6,
+  "tries": 1,
+  "bytes": 4460,
+  "duration": 0.47,
+  "verified": true
+ },
+ {
+  "id": "ko:pron:여기",
+  "kind": "單字",
+  "seconds": 2.9,
+  "tries": 1,
+  "bytes": 5420,
+  "duration": 0.58,
+  "verified": true
+ },
+ {
+  "id": "ko:pron:저",
+  "kind": "單字",
+  "seconds": 2.7,
+  "tries": 1,
+  "bytes": 4652,
+  "duration": 0.49,
+  "verified": true
+ },
+ {
+  "id": "ko:pron:제",
+  "kind": "單字",
+  "seconds": 2.8,
+  "tries": 1,
+  "bytes": 4652,
+  "duration": 0.49,
+  "verified": true
+ },
+ {
+  "id": "ko:prop:민수",
+  "kind": "單字",
+  "seconds": 3.1,
+  "tries": 1,
+  "bytes": 6380,
+  "duration": 0.72,
+  "verified": true
+ },
+ {
+  "id": "ko:prop:유나",
+  "kind": "單字",
+  "seconds": 3.2,
+  "tries": 1,
+  "bytes": 5804,
+  "duration": 0.63,
+  "verified": true
+ },
+ {
+  "id": "ko:prop:지수",
+  "kind": "單字",
+  "seconds": 3.0,
+  "tries": 1,
+  "bytes": 5996,
+  "duration": 0.67,
+  "verified": true
+ },
+ {
+  "id": "ko:prop:지원",
+  "kind": "單字",
+  "seconds": 3.0,
+  "tries": 1,
+  "bytes": 5804,
+  "duration": 0.64,
+  "verified": true
+ },
+ {
+  "id": "ko:v:부탁하다",
+  "kind": "單字",
+  "seconds": 3.3,
+  "tries": 1,
+  "bytes": 7916,
+  "duration": 0.89,
+  "verified": true
+ },
+ {
+  "id": "ko:v:하다",
+  "kind": "單字",
+  "seconds": 2.7,
+  "tries": 1,
+  "bytes": 5036,
+  "duration": 0.53,
+  "verified": true
+ }
+]
