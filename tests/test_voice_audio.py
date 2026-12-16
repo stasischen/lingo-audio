@@ -1,7 +1,12 @@
-import sys, unicodedata
+import json
+import sys
+import unicodedata
 from pathlib import Path
+
+import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
 import voice_audio as v
+from kotext import same
 
 
 def test_nfc_nfd_same_code():
@@ -25,8 +30,57 @@ def test_skip_affix_and_jamo():
 
 
 def test_collision_detected():
-    import pytest
     a = {'id': 'a', 'text': 't', 'voice': 'v', 'file': 'f.mp3'}
     b = {'id': 'b', 'text': 't', 'voice': 'v', 'file': 'f.mp3'}
     with pytest.raises(SystemExit):
         v.check_collisions([a, b])
+
+
+def test_status_distinguishes_changed_text_and_unverified_clip(tmp_path, monkeypatch):
+    monkeypatch.setattr(v, 'ROOT', tmp_path)
+    item = {'id': 'ko:count:씨', 'text': '씨', 'voice': 'narrator', 'file': 'clip.mp3'}
+    old = {v.item_key(item): {**item, 'text': '이름'}}
+    assert v.status(item, old) == '過期'
+    old[v.item_key(item)] = {**item, 'verified': False}
+    assert v.status(item, old) == '缺音檔'
+    (tmp_path / 'clip.mp3').write_bytes(b'clip')
+    assert v.status(item, old) == 'Whisper 未通過'
+
+
+def test_shared_sentence_preserves_each_role(tmp_path):
+    lessons = tmp_path / 'lessons'
+    lessons.mkdir()
+    sid = 'ex.ko.s.ko-a1-l001.000001'
+    (lessons / 'ko-a1-l001.json').write_text(json.dumps({
+        'blocks': [
+            {'block_type': 'turn', 'sentence_id': sid, 'speaker': 'sora'},
+            {'block_type': 'turn', 'sentence_id': sid, 'speaker': 'ijwin'},
+            {'block_type': 'teaching', 'examples': [sid]},
+        ],
+        'sentences': {sid: {'surface': '안녕하세요.', 'atoms': []}},
+    }))
+    (tmp_path / 'dictionary.json').write_text('{"entries":[]}')
+    sentences, _ = v.plan(tmp_path, 'ko', 'ko-a1-l001')
+    assert {i['role'] for i in sentences} == {'sora', 'ijwin', 'narrator'}
+    assert len({v.item_key(i) for i in sentences}) == v.check_collisions(sentences) == 3
+
+
+def test_source_check_rejects_stale_export(tmp_path):
+    lessons = tmp_path / 'lessons'
+    lessons.mkdir()
+    sid = 'ex.ko.s.ko-a1-l001.000001'
+    packed = {'blocks': [], 'sentences': {sid: {'surface': '안녕하세요.'}}}
+    (lessons / 'ko-a1-l001.json').write_text(json.dumps(packed))
+    (tmp_path / 'lesson.json').write_text('{"blocks":[]}')
+    core = {'index': {'shared_bank': {'sentences': [{'id': sid, 'surface': '반가워요.'}]}}}
+    (tmp_path / 'sentences.json').write_text(json.dumps(core))
+    with pytest.raises(SystemExit, match=sid):
+        v.check_source(tmp_path, 'ko-a1-l001', tmp_path)
+
+
+def test_whisper_comparison_preserves_korean_differences():
+    assert same('안녕 하세요!', '안녕하세요.')
+    assert not same('처음에요.', '처음 해요.')
+    assert not same('천희진 씨예요?', '천이쥔 씨예요?')
+    assert not same('C', '씨')
+    assert not same('안녕하세요 OK', '안녕하세요.')
