@@ -55,7 +55,12 @@
    "bytes": 5036,
    "verified": false,
    "heard": "C",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "fc3e412a50dd71bb63939f63865d7170c4b8454ba34d1e31b85f6e49ebe14596"
+   }
   },
   {
    "id": "ko:e:세요",
@@ -66,7 +71,12 @@
    "bytes": 5804,
    "verified": false,
    "heard": "새요",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "04c3d4dc111673a3de632c36862e95f49f203be07634d0d4cad4f4680b107083"
+   }
   },
   {
    "id": "ko:e:어요",
@@ -374,7 +384,12 @@
    "bytes": 7724,
    "verified": false,
    "heard": "천희진",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "cf6ddba7e92d9de04c4428088df7add0fbd8a720f1484ae8756dbafab135e940"
+   }
   },
   {
    "id": "ko:prop:캐나다",
@@ -396,7 +411,12 @@
    "bytes": 5804,
    "verified": false,
    "heard": "탄아와트",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "Max",
+    "date": "2026-12-16",
+    "sha256": "585fe13bddbdf929865865916de1fafe874ad80698878223b4bf4e6beb69d834"
+   }
   },
   {
    "id": "ko:prop:태국",
