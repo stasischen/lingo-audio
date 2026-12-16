@@ -48,7 +48,12 @@
    "bytes": 10604,
    "verified": false,
    "heard": "천희준씨에요?",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "c3923f7b3bcf0916d20bf290318b2278de71eebe3330aff6bcab90904a9186c2"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000002",
@@ -60,7 +65,12 @@
    "bytes": 10604,
    "verified": false,
    "heard": "천희준씨에요?",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "c3923f7b3bcf0916d20bf290318b2278de71eebe3330aff6bcab90904a9186c2"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000008",
@@ -144,7 +154,12 @@
    "bytes": 17516,
    "verified": false,
    "heard": "네, 천희진이에요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "7853178b8702dc9a19bcbf561e0490e243e3b58ec636b077684fbdc3430ca376"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000023",
@@ -156,7 +171,12 @@
    "bytes": 15980,
    "verified": false,
    "heard": "네, 천희진이에요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "bb83f1760f23fd8219d9027152dd3ba1097335e15e3c4af7e95cedee31faf932"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000024",
@@ -180,7 +200,12 @@
    "bytes": 16364,
    "verified": false,
    "heard": "어서오세요 천희진씨",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "4b5d90acd40ce4930ecc84a1a52e8ccd95bd32d57ebb0d0608bbd57ffec45424"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000025",
@@ -192,7 +217,12 @@
    "bytes": 16364,
    "verified": false,
    "heard": "어서오세요 천희진씨",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "4b5d90acd40ce4930ecc84a1a52e8ccd95bd32d57ebb0d0608bbd57ffec45424"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000026",
@@ -252,7 +282,12 @@
    "bytes": 10412,
    "verified": false,
    "heard": "천희준씨는요?",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "fbe4b058a993e55dc6a0d97f4eec04e9635ea551f3e4dd493f2dc5e2d993e91a"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000028",
@@ -264,7 +299,12 @@
    "bytes": 10412,
    "verified": false,
    "heard": "천희준씨는요?",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "fbe4b058a993e55dc6a0d97f4eec04e9635ea551f3e4dd493f2dc5e2d993e91a"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000029",
@@ -300,7 +340,12 @@
    "bytes": 14828,
    "verified": false,
    "heard": "반가워요 천희준씨",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "a66cbbd612622cf2f66b9a50f9d4e688b3a5d8d6a0e13042cd59ccee3b9d018e"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000031",
@@ -312,7 +357,12 @@
    "bytes": 16364,
    "verified": false,
    "heard": "반가워요 천희준씨.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "8a3560d5d3c51e8d9f5c0e5945580ec7be2e9506aad35a1b89f7efeba553c788"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000032",
@@ -360,7 +410,12 @@
    "bytes": 17324,
    "verified": false,
    "heard": "타나와 씨는 태국 사람이에요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "cfbcc6363f9ce15f1b5cce70bde52e7395ac78a9b7c33243f58e012186af18aa"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000037",
@@ -456,7 +511,12 @@
    "bytes": 15404,
    "verified": false,
    "heard": "제 이름은 천희진이에요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "ee6e5a726ffc20807febed2465ae308d4682c8a4569137f3e2d4273ec0b13374"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000044",
@@ -468,7 +528,12 @@
    "bytes": 18476,
    "verified": false,
    "heard": "제 이름은 천희준이에요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "2d96b553e43713948374a68816066db29e21ffb26272609a584954a235a3f66f"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000065",
@@ -492,7 +557,12 @@
    "bytes": 97004,
    "verified": false,
    "heard": "마이클 씨는 캐나다 사람이에요. 학생이에요. 타나와 씨는 태국 사람이에요. 바리스타예요. 루카스 씨는 독일 사람이에요. 엔지니어예요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "221980863af5b2c4e67b4f9b6a706ad9562c3a4117151945e3f927111fcc53f0"
+   }
   },
   {
    "id": "ex.ko.s.ko-a1-l001.000067",
@@ -504,7 +574,12 @@
    "bytes": 62636,
    "verified": false,
    "heard": "타나와 씨는 태국 사람이에요. 바리스타예요. 루카스 씨는 독일 사람이에요. 엔지니어예요.",
-   "verification_model": "mlx-community/whisper-large-v3-mlx"
+   "verification_model": "mlx-community/whisper-large-v3-mlx",
+   "manual_acceptance": {
+    "by": "owner",
+    "date": "2026-12-16",
+    "sha256": "9fbb2bc865e9a0ee920c7a3109da61299171975b876749c5a44129deca0ccf07"
+   }
   }
  ]
 }

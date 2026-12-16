@@ -144,6 +144,13 @@ def load_items(path):
     return by_key
 
 
+def manually_accepted(record):
+    approval = record.get('manual_acceptance')
+    if not isinstance(approval, dict) or not approval.get('by') or not approval.get('date'):
+        return False
+    return approval.get('sha256') == hashlib.sha256((ROOT / record['file']).read_bytes()).hexdigest()
+
+
 def status(item, old):
     """ok｜缺音檔｜過期（字、聲音或檔名變了）。"""
     o = old.get(item_key(item))
@@ -153,7 +160,7 @@ def status(item, old):
         return '過期'
     if not (ROOT / item['file']).is_file() or not (ROOT / item['file']).stat().st_size:
         return '缺音檔'
-    if o.get('verified') is not True:
+    if o.get('verified') is not True and not manually_accepted(o):
         return 'Whisper 未通過'
     return 'ok'
 
@@ -300,9 +307,10 @@ def page(content, lang, lesson):
     lesson_words = current(planned_words, wp)
 
     def row(i, label):
+        note = '' if i.get('verified') is True else (' 人工驗收通過' if manually_accepted(i) else ' ⚠未通過回聽')
         return (f'<li><button data-src="../{html.escape(i["file"], quote=True)}" aria-label="播放 {html.escape(i["text"], quote=True)}">▶</button> <b>{html.escape(label)}</b> '
                 f'<span class="t" lang="ko">{html.escape(i["text"])}</span> <small>{i["duration"]}s'
-                f'{"" if i.get("verified", True) else " ⚠未通過回聽"}</small></li>')
+                f'{note}</small></li>')
     s_rows = ''.join(row(i, names.get(i.get('role', i['voice']), i['voice'])) for i in sents)
     w_rows = ''.join(row(i, i['id'].split(':')[1]) for i in sorted(lesson_words, key=lambda x: x['id']))
     doc = f'''<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
