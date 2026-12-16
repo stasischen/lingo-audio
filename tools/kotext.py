@@ -1,12 +1,11 @@
 """韓文比對用：把 Whisper 寫成阿拉伯數字和單位符號的地方換回韓文念法，再比字。"""
 import re
+import unicodedata
 
-hangul = lambda s: re.sub(r'[^가-힣]', '', s)
 SINO = '영일이삼사오육칠팔구'
 NATIVE = {1: '한', 2: '두', 3: '세', 4: '네', 5: '다섯', 6: '여섯', 7: '일곱', 8: '여덟', 9: '아홉', 10: '열', 20: '스물', 30: '서른', 40: '마흔', 50: '쉰'}
 UNITS = {'kg': '킬로', 'g': '그램', 'L': '엘', 'cm': '센티'}
 NATIVE_UNITS = ('시간', '시', '살', '개', '명', '잔', '마리', '권', '장', '번째', '병', '벌', '켤레', '그릇', '사람')
-SAME = [('천희진', '천이쥔'), ('천희준', '천이쥔'), ('처니쥔', '천이쥔'), ('도연', '도현'), ('에요', '예요')]
 
 
 def sino(n):
@@ -39,11 +38,9 @@ def readings(text):
 
 
 def same(heard, surface):
-    """Whisper 聽到的和課文念法一樣嗎（數字、單位、人名辨識寫法不同都算一樣）。"""
-    return norm(readings(heard)) == norm(readings(surface))
+    """只對齊空白、標點、數字與單位，保留名字和韓文字差異。"""
+    def spoken(text):
+        return ''.join(c for c in readings(unicodedata.normalize('NFC', text)) if c.isalnum())
 
-
-def norm(s):
-    s = hangul(s)
-    for a, b in SAME: s = s.replace(a, b)
-    return s
+    expected = spoken(surface)
+    return bool(expected) and spoken(heard) == expected
