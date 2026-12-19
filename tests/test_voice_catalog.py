@@ -190,3 +190,75 @@ def test_import_repo_lesson_is_idempotent_and_reuses_accepted(tmp_path):
         assert '新增 0' in cli(work, 'import-audio', str(ROOT / audio), '--snapshot', 'l1')
     assert cli(work, 'status') == before
     assert cli(work, 'run', '--synth', 'fake').count('OK') == 0       # 已驗收的不重錄
+
+
+def test_reimport_different_audio_keeps_approved_file_and_record(tmp_path):
+    work, db = make_work(tmp_path)
+    t = db.execute("select * from take where verdict='accepted' limit 1").fetchone()
+    other = db.execute('select path from take where render_key<>? limit 1', (t['render_key'],)).fetchone()['path']
+    with pytest.raises(SystemExit, match='內容不同'):
+        with db:
+            db.execute('begin')
+            vc.add_take(db, work, t['render_key'], 1, work / other, seed=0, worker='legacy', heard=None, match=None)
+    assert hashlib.sha256((work / t['path']).read_bytes()).hexdigest() == t['file_sha']
+    after = db.execute('select * from take where render_key=? and take_no=1', (t['render_key'],)).fetchone()
+    assert dict(after) == dict(t)
+    # 同檔重匯入：不碰檔、不新增
+    with db:
+        db.execute('begin')
+        assert vc.add_take(db, work, t['render_key'], 1, work / t['path'], seed=0, worker='legacy', heard=None, match=None) is False
+
+
+def test_release_rename_failure_can_retry_same_version(tmp_path, monkeypatch):
+    work, db = make_work(tmp_path)
+    out = work / 'releases'
+    real = vc.os.replace
+    def boom(a, b):
+        if Path(b) == out / 'r1':
+            raise OSError('模擬更名失敗')
+        return real(a, b)
+    monkeypatch.setattr(vc.os, 'replace', boom)
+    with pytest.raises(OSError):
+        vc.release(db, work, out, 'r1', 's1', False, False)
+    monkeypatch.setattr(vc.os, 'replace', real)
+    assert not (out / 'r1').exists()
+    assert db.execute('select count(*) from release').fetchone()[0] == 0
+    vc.release(db, work, out, 'r1', 's1', False, True)        # 同版重試成功
+    assert not list(out.glob('.build-*'))
+    vc.verify(out / 'r1')
+
+
+def test_release_interrupted_after_rename_is_completed(tmp_path):
+    work, db = make_work(tmp_path)
+    out = work / 'releases'
+    vc.release(db, work, out, 'r1', 's1', False, False)
+    with db:                                                  # 模擬：目錄已更名、資料庫沒記錄
+        db.execute('begin')
+        db.execute("delete from selection where release_id='r1'")
+        db.execute("delete from release where release_id='r1'")
+    vc.release(db, work, out, 'r1', 's1', False, False)
+    assert db.execute("select count(*) from selection where release_id='r1'").fetchone()[0] == 3
+    # 內容不符的同名目錄：不覆寫、不記錄
+    (out / 'r2').mkdir()
+    (out / 'r2/index.json').write_text('{}')
+    with pytest.raises(SystemExit, match='人工判定'):
+        vc.release(db, work, out, 'r2', 's1', False, False)
+    assert db.execute("select count(*) from release where release_id='r2'").fetchone()[0] == 0
+
+
+def test_resume_after_take_committed_before_job_update_does_not_rerecord(tmp_path):
+    work, db = make_work(tmp_path, accept=False)
+    rk = db.execute('select render_key from job order by render_key limit 1').fetchone()[0]
+    with db:                                                  # 模擬舊情境：待審錄音已入庫，工作還停在 running
+        db.execute('begin')
+        db.execute("update job set state='running',lease_token='x',lease_until=1 where render_key=?", (rk,))
+    assert vc.run(db, work, 'test', 0, vc.synth_fake) == (0, 0)
+    assert db.execute('select state from job where render_key=?', (rk,)).fetchone()[0] == 'review'
+    assert [r[0] for r in db.execute('select take_no from take where render_key=?', (rk,))] == [1]
+
+
+def test_pending_take_and_job_state_commit_together(tmp_path):
+    work, db = make_work(tmp_path, accept=False)
+    # 每筆待審錄音都已對應 review 狀態，不會有「錄音入庫但工作仍 running」
+    assert {r[0] for r in db.execute('select state from job')} == {'review'}
+    assert db.execute("select count(*) from job where state='running'").fetchone()[0] == 0
