@@ -91,6 +91,8 @@ def test_whisper_comparison_accepts_only_verified_exceptions():
     assert same('내일 포구가 와요.', '내일 폭우가 와요.')
     assert not same('포고', '폭우')
     assert not same('보구', '폭우')
+    assert not same('도로 포구선 확인하세요', '도로 폭, 우선 확인하세요')
+    assert not same('포구', '폭 우')
     assert not same('처음에요.', '처음 해요.')
     # 非標準讀法不可放行：標準是 [꼬뒤]、[가치]
     assert not same('꼬취', '꽃 위')
