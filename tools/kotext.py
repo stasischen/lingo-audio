@@ -52,6 +52,8 @@ def same(heard, surface):
         return False
     if got == expected:
         return True
+    # 例外只套在原稿裡真的連在一起的詞（還保留空白和標點時找），不讓跨詞界的片段湊成例外詞。
+    surface = unicodedata.normalize('NFC', surface)
     for word, sound in HEARD_AS.items():
-        expected = expected.replace(word, sound)
-    return got == expected
+        surface = surface.replace(word, sound)
+    return got == spoken(surface)
