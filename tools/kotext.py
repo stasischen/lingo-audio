@@ -37,10 +37,23 @@ def readings(text):
     return text
 
 
+# 已實測核對過的短詞轉錄例外：Whisper 照讀音寫，且確是標準發音。只加核實過的，其他音變走人工確認。
+# 폭우→포구：學伴 C 試錄（2026-12-19）三次都這樣寫，標準發音法第 13 項連音。
+HEARD_AS = {'폭우': '포구'}
+
+
 def same(heard, surface):
-    """只對齊空白、標點、數字與單位，保留名字和韓文字差異。"""
+    """只對齊空白、標點、數字與單位、已核實的轉錄例外，保留名字和其他韓文字差異。"""
     def spoken(text):
         return ''.join(c for c in readings(unicodedata.normalize('NFC', text)) if c.isalnum())
 
-    expected = spoken(surface)
-    return bool(expected) and spoken(heard) == expected
+    expected, got = spoken(surface), spoken(heard)
+    if not expected:
+        return False
+    if got == expected:
+        return True
+    # 例外只套在原稿裡真的連在一起的詞（還保留空白和標點時找），不讓跨詞界的片段湊成例外詞。
+    surface = unicodedata.normalize('NFC', surface)
+    for word, sound in HEARD_AS.items():
+        surface = surface.replace(word, sound)
+    return got == spoken(surface)
