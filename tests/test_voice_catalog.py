@@ -228,6 +228,39 @@ def test_release_rename_failure_can_retry_same_version(tmp_path, monkeypatch):
     vc.verify(out / 'r1')
 
 
+def test_shared_out_other_work_build_dir_is_untouched(tmp_path):
+    """共用 --out、不同 --work：A 發布（成功或失敗）都不能刪 B 正在建的暫存。"""
+    (tmp_path / 'a').mkdir()
+    (tmp_path / 'b').mkdir()
+    work_a, db_a = make_work(tmp_path / 'a')
+    work_b, db_b = make_work(tmp_path / 'b')
+    lock_a, lock_b = vc.Writer(work_a), vc.Writer(work_b)        # 兩個工作目錄各自持鎖，可同時進行
+    out = tmp_path / 'shared-out'
+    out.mkdir()
+    other = out / '.build-other-work'                        # 模擬 B 建到一半的暫存
+    (other / 'ko').mkdir(parents=True)
+    (other / 'ko/half.mp3').write_bytes(b'b-in-progress')
+    stale = out / '.build-unknown'                           # 來源不明的舊暫存，也留著
+    stale.mkdir()
+    vc.release(db_a, work_a, out, 'ra', 's1', False, True)
+    assert (other / 'ko/half.mp3').read_bytes() == b'b-in-progress' and stale.is_dir()
+    real = vc.os.replace
+    def boom(a, b):
+        if Path(b) == out / 'rb':
+            raise OSError('模擬更名失敗')
+        return real(a, b)
+    vc.os.replace = boom
+    try:
+        with pytest.raises(OSError):
+            vc.release(db_b, work_b, out, 'rb', 's1', False, False)
+    finally:
+        vc.os.replace = real
+    assert sorted(p.name for p in out.glob('.build-*')) == ['.build-other-work', '.build-unknown']   # 只清掉自己失敗的那份
+    assert (other / 'ko/half.mp3').read_bytes() == b'b-in-progress'
+    assert not list(out.glob('.current-*'))
+    del lock_a, lock_b
+
+
 def test_release_interrupted_after_rename_is_completed(tmp_path):
     work, db = make_work(tmp_path)
     out = work / 'releases'
