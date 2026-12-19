@@ -1,0 +1,43 @@
+# 全語音量產系統（tools/voice_catalog.py）
+
+Max 2026-12-19 核准做系統與小批；**全量生音尚未核准**，開跑前要另請 Max 同意。計畫見 Mac `coord-state/voice-library-plan-20261216/PLAN.md`。
+
+## 一張圖
+需求清單（add／lesson-manifest）→ 增量判斷 → 待錄工作（run）→ 自動檢查 → 人工審聽（mark）→ 發布版本（release）→ 切換／回退（activate）
+
+- 工作資料庫 `<work>/catalog.sqlite`（`--work` 或環境變數 `VOICE_WORK`；Mac 固定一處，不放可刪的 worktree）。表結構是計畫的 voice.sql 草案加 demand.text/file、take.checks、release.complete（`tools/voice_catalog.sql`）。**不進 git、不發布。**
+- 單一寫入：所有寫入命令先搶 `<work>/catalog.lock`，兩個程序不會同時寫。ASUS 只當合成引擎（drama3-up＋D3_LEASE），不在兩機各跑全庫。
+- 命名沿用 `docs/NAMING_AND_DESIGN.md`；`add` 吃的清單每行要有 `file`（用 voice_audio 的 sentence_file／word_file 算）。`lesson-manifest <課> --content --core` 直接輸出整課清單。
+
+## 1. 增量：什麼會重錄
+重用鍵 `render_key` ＝ sha256(聲線版本、朗讀文字 NFC、讀法、風格、配方)；角色經 `voices.json` 的 `roles` 對到聲線。配方含模型、參考錄音摘要、參考稿、處理方式，換參考錄音或後製就是新配方。
+- 同鍵已有核准錄音 → 「重用」，不排工作；換快照、改翻譯、多張卡引用同一句都不新增。
+- 換角色／聲線、換讀法 → 新鍵 → 新增。
+- 同一需求編號、同一快照出現不同原文或不同鍵 → 直接報錯，不覆蓋（同號異文由人判定；39／13／85 筆差異資料核對完後用 `add` 加入，例外寫 `exception`，不錄音）。
+
+## 2. 工作紀錄與續跑
+job 記狀態（pending→running→review→accepted／failed）、機器、重試次數、錯誤。`run` 開始時把上次中斷的 running 退回 pending，再依序做；成品先寫檔再入庫，已入庫的錄音不會重做。連續 3 筆同一原因失敗就停（不盲試）。`run --synth fake` 只空跑流程，假錄音不能核准、不能發布。
+
+## 3. 審聽與退修
+自動檢查：解碼、靜音、截尾、爆音、音量（−16 LUFS±3、峰值）、字數與長度、轉錄比對朗讀稿。沒過的錄音存成 rejected 並記原因，自動重試最多 3 次，仍不過標 failed。自動全過只進 review，**要人工核准**：
+- `list --state review` 看待聽清單（含轉錄結果）
+- `mark <render_key 前綴> --take N --accept|--reject --by 人 --reason 理由 [--redo]`
+- `rerecord <render_key 前綴> --reason 理由`：另存新檔（take_no 遞增），舊錄音和已發布版本不動；新錄音核准前，新版本仍用舊的已核准檔。
+
+## 4. 發布與回退
+`release <版本> --snapshot a,b [--activate] [--partial]` 產生 `<out>/<版本>/`：只有核准音檔（沿用既有檔名路徑）、`index.json`（id、角色、原文、檔、摘要、長度、缺漏與例外）和手機可開的 `listen.html`。版本目錄建立後不可覆寫（同名報錯）；缺核准錄音預設拒絕，要 `--partial` 才發並標 `complete:false`。`activate <版本>` 改寫 `current.json`，舊版保留，回退就是再 activate 舊版。`verify <版本>` 檢查摘要、可解碼、無多餘檔案。預設輸出在 `<work>/releases/`；要上 Pages 另走部署流程，這個工具不推送。
+
+## 5. 匯入既有
+- `import-audio ko/lesson/<課>/audio.json --snapshot S`、`import-audio ko/word/audio.json …`：Whisper 相符或人工驗收的視為已核准。
+- `import-pilot <pilot100 目錄> --snapshot S`：C 款 100 筆，已選用錄音記 Max 2026-12-19 驗收，其餘 6 份候選記為未選用。
+
+## 全量預估（來自 PLAN 盤點，尚未開跑）
+基準：句 16.7 秒、詞 7.4 秒（含自動重試），冷啟約 6 分鐘；不含人工聽審、等待與備份。
+
+| 範圍 | 件數 | ASUS 等效時間 | MP3 |
+|---|---:|---:|---:|
+| 學伴單一聲線：4,309 種句子＋7,225 種字面 | 11,534 | 約 34.8 小時 | 約 117 MB |
+| 再加課程不同角色與台詞 967 組 | 12,501 | 累計約 39.3 小時 | 約 133 MB |
+| 再加影片多出的 28,573 種字幕文字 | 41,074 | 累計約 171.9 小時 | 約 610 MB |
+
+已完成可重用：C 款 100 筆、第 1 課 81 筆（用舊角色聲線，不屬於學伴單一聲線的件數）。建議先做第一檔，第二檔視實得吞吐重算，第三檔評估後再決定。
