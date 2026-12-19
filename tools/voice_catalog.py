@@ -53,20 +53,21 @@ def connect(work):
     db = sqlite3.connect(work / 'catalog.sqlite', isolation_level=None)
     db.row_factory = sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')
+    db.execute('PRAGMA busy_timeout=60000')   # 兩台的 run 同時寫：等對方交易結束，不直接報錯
     if new:
         db.executescript((Path(__file__).with_name('voice_catalog.sql')).read_text())
     return db
 
 
 class Writer:
-    """本機單一寫入：同時只有一個程序能改資料庫。"""
-    def __init__(self, work):
+    """本機單一寫入：同時只有一個程序能改資料庫。run 改用各機器自己的鎖（name），兩台可同時領件，同一台不能開兩個。"""
+    def __init__(self, work, name='catalog'):
         work.mkdir(parents=True, exist_ok=True)
-        self.f = open(work / 'catalog.lock', 'a')
+        self.f = open(work / f'{name}.lock', 'a')
         try:
             fcntl.flock(self.f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise SystemExit('另一個程序正在寫入工作資料庫（本機單一寫入），稍後再試')
+            raise SystemExit(f'另一個程序正在用 {name}.lock（同一份工作資料庫），稍後再試')
 
 
 def put(db, table, row, same_cols=None):
@@ -189,7 +190,7 @@ def import_audio_json(db, work, path, snapshot, repo_root):
     ns = f'lesson:{rel[2]}' if rel[1] == 'lesson' else 'dictionary'
     added = reused = 0
     with db:
-        db.execute('begin')
+        db.execute('begin immediate')
         for it in data['items']:
             kind = 'sentence' if it['id'].startswith('ex.') else 'word'
             role = it.get('role', 'narrator') if kind == 'sentence' else 'narrator'
@@ -213,7 +214,7 @@ def import_pilot(db, work, pilot, snapshot, accepted_by, accepted_reason):
     info = json.loads((pilot / 'audio.json').read_text())
     added = reused = 0
     with db:
-        db.execute('begin')
+        db.execute('begin immediate')
         for it in info['items']:
             kind = 'word' if it['group'] == '單字' else 'sentence'
             rk, _ = ensure_demand(db, snapshot, {'kind': kind, 'source_ns': it['source'], 'source_id': it['id'], 'role': 'buddy',
@@ -333,15 +334,20 @@ def synth_real(spoken, voice_id, seed, out_mp3, tmp, voice_dirs):
 
 # ---- run：領件、合成、檢查，可中斷續跑 ----
 
-def run(db, work, worker, limit, synth, die_after=None):
-    for d in work.glob('tmp*'):      # 上次被殺掉留下的暫存夾
+def run(db, work, worker, limit, synth, die_after=None, desc=False):
+    """兩台可同時跑：各自只收拾自己上次中斷的工作與暫存夾；領件在同一筆立即交易裡，不會兩台領到同一筆。
+    desc：從清單尾端往前領（第二台用，兩台從兩頭做、少搶同一段）。"""
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', worker):
+        raise SystemExit('worker 只能用英數字、_、-')
+    prefix = f'tmp-{worker}-'
+    for d in work.glob(prefix + '*'):      # 自己上次被殺掉留下的暫存夾（別台的不碰）
         shutil.rmtree(d, ignore_errors=True)
     # 上次中斷的工作依已入庫的錄音對帳：已有待審錄音就直接進待審，不重錄；否則退回待錄
     with db:
-        db.execute('begin')
-        review = db.execute("update job set state='review',lease_token=null,lease_until=null where state='running' and exists("
-                            "select 1 from take t where t.render_key=job.render_key and t.verdict='pending')").rowcount
-        stale = db.execute("update job set state='pending',lease_token=null,lease_until=null where state='running'").rowcount
+        db.execute('begin immediate')
+        review = db.execute("update job set state='review',lease_token=null,lease_until=null where state='running' and worker=? and exists("
+                            "select 1 from take t where t.render_key=job.render_key and t.verdict='pending')", (worker,)).rowcount
+        stale = db.execute("update job set state='pending',lease_token=null,lease_until=null where state='running' and worker=?", (worker,)).rowcount
     if review:
         print(f'上次中斷的 {review} 筆已有待審錄音，直接轉待審')
     if stale:
@@ -349,19 +355,22 @@ def run(db, work, worker, limit, synth, die_after=None):
     done = 0
     streak = []
     while not limit or done < limit:
-        row = db.execute("select j.render_key,j.tries,r.spoken,r.voice_id from job j join rendering r using(render_key) "
-                         "where j.state='pending' order by j.render_key limit 1").fetchone()
+        with db:
+            db.execute('begin immediate')   # 查和領在同一筆寫入交易：另一台這時只能等
+            row = db.execute("select j.render_key,j.tries,r.spoken,r.voice_id from job j join rendering r using(render_key) "
+                             f"where j.state='pending' order by j.render_key {'desc' if desc else ''} limit 1").fetchone()
+            if row:
+                rk, spoken, voice = row['render_key'], row['spoken'], row['voice_id']
+                token = hashlib.sha256(f'{rk}{time.time_ns()}{os.getpid()}'.encode()).hexdigest()
+                db.execute("update job set state='running',lease_token=?,lease_until=?,worker=?,tries=tries+1 where render_key=?",
+                           (token, int(time.time()) + LEASE, worker, rk))
         if not row:
             break
-        rk, spoken, voice = row['render_key'], row['spoken'], row['voice_id']
-        token = hashlib.sha256(f'{rk}{time.time_ns()}{os.getpid()}'.encode()).hexdigest()
-        db.execute("update job set state='running',lease_token=?,lease_until=?,worker=?,tries=tries+1 where render_key=?",
-                   (token, int(time.time()) + LEASE, worker, rk))
         no = (db.execute('select max(take_no) from take where render_key=?', (rk,)).fetchone()[0] or 0) + 1
         ok, info, last = False, {}, ''
         for t in range(TRIES):
             seed = int(rk[:6], 16) % 90000 + 100 * no + t
-            with tempfile.TemporaryDirectory(dir=work) as tmp:
+            with tempfile.TemporaryDirectory(dir=work, prefix=prefix) as tmp:
                 tmp = Path(tmp)
                 mp3 = tmp / 'clip.mp3'
                 try:
@@ -376,7 +385,7 @@ def run(db, work, worker, limit, synth, die_after=None):
                     os._exit(9)   # 測試用：模擬中途被殺
                 if mp3.exists():
                     with db:
-                        db.execute('begin')
+                        db.execute('begin immediate')
                         add_take(db, work, rk, no, mp3, seed=seed, worker=worker, heard=heard, match=info.get('asr_match'),
                                  verdict='pending' if ok else 'rejected', reason=None if ok else '自動檢查：' + '；'.join(info['problems']),
                                  checks=info)
@@ -389,7 +398,7 @@ def run(db, work, worker, limit, synth, die_after=None):
                 break
         if not ok:
             with db:
-                db.execute('begin')
+                db.execute('begin immediate')
                 db.execute("update job set state='failed',lease_token=null,lease_until=null,last_error=? where render_key=?", (last, rk))
         done += 1
         streak = [] if ok else streak + [re.sub(r'[\d.\-（）]+', '', last)]
@@ -413,12 +422,12 @@ def mark(db, prefix, take_no, accept, by, reason, redo):
     t = db.execute('select * from take where render_key=? and take_no=?', (rk, take_no)).fetchone()
     if not t:
         raise SystemExit('沒有這個錄音編號')
-    if accept and t['worker'] == 'fake':
+    if accept and t['worker'].startswith('fake'):
         raise SystemExit('空跑的假錄音不能核准')
     if not by or not reason:
         raise SystemExit('核准、退回都要寫 --by 和 --reason')
     with db:
-        db.execute('begin')
+        db.execute('begin immediate')
         db.execute('update take set verdict=?,reviewer=?,reason=? where render_key=? and take_no=?',
                    ('accepted' if accept else 'rejected', by, reason, rk, take_no))
         if accept:
@@ -454,7 +463,7 @@ def release(db, work, out, release_id, snapshot, partial, activate):
         if d['render_key'] is None:
             exceptions.append({'id': d['source_id'], 'kind': d['kind'], 'role': d['role'], 'reason': d['exception']})
             continue
-        t = db.execute("select * from take where render_key=? and verdict='accepted' and worker<>'fake' order by take_no desc limit 1",
+        t = db.execute("select * from take where render_key=? and verdict='accepted' and worker not like 'fake%' order by take_no desc limit 1",
                        (d['render_key'],)).fetchone()
         if not t:
             missing.append(d['source_id'])
@@ -498,7 +507,7 @@ def release(db, work, out, release_id, snapshot, partial, activate):
             shutil.rmtree(tmp, ignore_errors=True)
             raise
     with db:
-        db.execute('begin')
+        db.execute('begin immediate')
         db.execute('insert into release values(?,?,?,?)', (release_id, snapshot, created, int(not missing)))
         for d, t in items:
             db.execute('insert or ignore into selection values(?,?,?)', (release_id, d['render_key'], t['take_no']))
@@ -581,6 +590,8 @@ def main():
     ap.add_argument('--core', type=Path)
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--worker', default='w1')
+    ap.add_argument('--url', help='合成引擎網址，預設甲機轉接 127.0.0.1:18080；乙機用 內部啟動工具的 http://127.0.0.1:18081/v1/tts')
+    ap.add_argument('--desc', action='store_true', help='從待錄清單尾端往前領（第二台用）')
     ap.add_argument('--synth', choices=['real', 'fake'], default='real')
     ap.add_argument('--voice-dir', action='append')
     ap.add_argument('--state')
@@ -610,7 +621,8 @@ def main():
             takes = db.execute('select take_no,verdict,heard,asr_match from take where render_key=?', (r[0],)).fetchall()
             print(r[0][:12], r[1], r[2], [tuple(t) for t in takes])
         return
-    writer = Writer(a.work)
+    run_worker = a.worker if a.synth == 'real' else ('fake' if a.worker == 'w1' else f'fake-{a.worker}')
+    writer = Writer(a.work, f'run-{run_worker}' if a.cmd == 'run' else 'catalog')
     if a.cmd == 'import-audio':
         print('新增 %d，已有 %d' % import_audio_json(db, a.work, a.arg, a.snapshot, ROOT, ))
     elif a.cmd == 'import-pilot':
@@ -618,7 +630,7 @@ def main():
     elif a.cmd == 'add':
         counts = {}
         with db:
-            db.execute('begin')
+            db.execute('begin immediate')
             for line in Path(a.arg).read_text().splitlines():
                 if line.strip():
                     _, st = ensure_demand(db, a.snapshot, json.loads(line))
@@ -631,8 +643,10 @@ def main():
             dirs = a.voice_dir or [os.environ.get('VOICE_DIR') or str(ROOT / 'work/voices'),
                                    os.environ.get('BUDDY_VOICE_DIR') or str(ROOT / 'work/buddy-ko-v1')]
             synth = lambda s, v, seed, o, tmp: synth_real(s, v, seed, o, tmp, dirs)
-        worker = 'fake' if a.synth == 'fake' else a.worker
-        n, bad = run(db, a.work, worker, a.limit, synth, a.die_after)
+        if a.url:
+            va.URL = a.url
+        worker = a.worker if a.synth == 'real' else ('fake' if a.worker == 'w1' else f'fake-{a.worker}')
+        n, bad = run(db, a.work, worker, a.limit, synth, a.die_after, a.desc)
         print(f'本次處理 {n} 筆')
         sys.exit(bad)
     elif a.cmd == 'mark':
@@ -642,7 +656,7 @@ def main():
             raise SystemExit('重錄要寫 --reason')
         rk = find_job(db, a.arg)
         with db:
-            db.execute('begin')
+            db.execute('begin immediate')
             requeue(db, rk)
         print('已排入重錄（舊錄音與已發布版本不動）：', rk)
     elif a.cmd == 'release':

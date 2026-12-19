@@ -295,3 +295,36 @@ def test_pending_take_and_job_state_commit_together(tmp_path):
     # 每筆待審錄音都已對應 review 狀態，不會有「錄音入庫但工作仍 running」
     assert {r[0] for r in db.execute('select state from job')} == {'review'}
     assert db.execute("select count(*) from job where state='running'").fetchone()[0] == 0
+
+
+def test_two_workers_share_queue(tmp_path):
+    """兩台同時 run（各自的程序與鎖）：每筆只錄一次、全部做完；一台開跑不會把另一台手上的工作退回待錄。"""
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    rows = [{'kind': 'word', 'source_ns': 'dictionary', 'source_id': f'ko:n:w{i}', 'role': 'buddy', 'text': w, 'spoken': w,
+             'file': f'ko/word/n-{i:010d}.mp3'} for i, w in enumerate('가나다라마바사아자차카타파하거너더러머버')]
+    with db:
+        db.execute('begin')
+        for r in rows:
+            vc.ensure_demand(db, 's1', r)
+    # 另一台手上正在做的一筆：開跑時不能被收走
+    other = db.execute('select render_key from job order by render_key limit 1').fetchone()[0]
+    db.execute("update job set state='running',worker='w2',tries=1,lease_token='x',lease_until=1 where render_key=?", (other,))
+    procs = [subprocess.Popen(CLI + ['run', '--work', str(work), '--synth', 'fake', '--worker', w] + (['--desc'] if w == 'b' else []),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for w in ('a', 'b')]
+    outs = [p.communicate(timeout=300)[0] for p in procs]
+    assert all(p.returncode == 0 for p in procs), outs
+    assert db.execute("select state from job where render_key=?", (other,)).fetchone()[0] == 'running'
+    assert db.execute("select count(*) from job where state='review'").fetchone()[0] == len(rows) - 1
+    dup = db.execute('select render_key from take group by render_key having count(*)>1').fetchall()
+    assert not dup
+    done = [sum(1 for l in o.splitlines() if l.endswith(' OK')) for o in outs]
+    assert sum(done) == len(rows) - 1
+
+
+def test_same_worker_cannot_run_twice(tmp_path):
+    work = tmp_path / 'work'
+    vc.connect(work)
+    lock = vc.Writer(work, 'run-fake')
+    cli(work, 'run', '--synth', 'fake', ok=False)
+    del lock

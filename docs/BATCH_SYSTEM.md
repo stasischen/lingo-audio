@@ -6,7 +6,8 @@
 需求清單（add／lesson-manifest）→ 增量判斷 → 待錄工作（run）→ 自動檢查 → 人工審聽（mark）→ 發布版本（release）→ 切換／回退（activate）
 
 - 工作資料庫 `<work>/catalog.sqlite`（`--work` 或環境變數 `VOICE_WORK`；本機固定一處，不放可刪的 worktree）。表結構是計畫的 voice.sql 草案加 demand.text/file、take.checks、release.complete（`tools/voice_catalog.sql`）。**不進 git、不發布。**
-- 單一寫入：所有寫入命令先搶 `<work>/catalog.lock`，兩個程序不會同時寫。甲機只當合成引擎（drama3-up＋D3_LEASE），不在兩機各跑全庫。
+- 寫入：一般寫入命令搶 `<work>/catalog.lock`；`run` 改搶各機器自己的 `run-<worker>.lock`（2026-12-19），所以甲機、乙機可以各開一個 `run` 同時領件，同一台不能開兩個。所有寫入用立即交易＋等候 60 秒，兩邊不會領到同一筆；開跑時只收拾自己上次中斷的工作和 `tmp-<worker>-` 暫存夾。
+- 兩台一起錄：甲機 `run --worker w1`（drama3-up，本機 18080）；乙機先跑 內部的啟動工具（本機 18081，經 gpu-share 跟 DeepSeek 輪流，DeepSeek 一要用就讓開），再 `run --worker w2 --url http://127.0.0.1:18081/v1/tts --desc`（從清單尾端往前領）。乙機被 DeepSeek 叫走時那台的 run 會因連不上而停，未完成的那筆下次開跑自動退回待錄。
 - 命名沿用 `docs/NAMING_AND_DESIGN.md`；`add` 吃的清單每行要有 `file`（用 voice_audio 的 sentence_file／word_file 算）。`lesson-manifest <課> --content --core` 直接輸出整課清單。
 
 ## 1. 增量：什麼會重錄
