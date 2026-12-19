@@ -339,9 +339,9 @@ def run(db, work, worker, limit, synth, die_after=None, desc=False):
     desc：從清單尾端往前領（第二台用，兩台從兩頭做、少搶同一段）。"""
     if not re.fullmatch(r'[A-Za-z0-9_-]+', worker):
         raise SystemExit('worker 只能用英數字、_、-')
-    prefix = f'tmp-{worker}-'
-    for d in work.glob(prefix + '*'):      # 自己上次被殺掉留下的暫存夾（別台的不碰）
-        shutil.rmtree(d, ignore_errors=True)
+    scratch = work / 'tmp-run' / worker    # 每台自己的暫存子目錄；呼叫端持有 run-<worker> 鎖，只清這一個目錄，別台的不碰
+    shutil.rmtree(scratch, ignore_errors=True)
+    scratch.mkdir(parents=True)
     # 上次中斷的工作依已入庫的錄音對帳：已有待審錄音就直接進待審，不重錄；否則退回待錄
     with db:
         db.execute('begin immediate')
@@ -367,17 +367,19 @@ def run(db, work, worker, limit, synth, die_after=None, desc=False):
         if not row:
             break
         no = (db.execute('select max(take_no) from take where render_key=?', (rk,)).fetchone()[0] or 0) + 1
-        ok, info, last = False, {}, ''
+        ok, info, last, lost = False, {}, '', False
+        held = "render_key=? and state='running' and lease_token=?"   # 只有仍持有這筆 lease 才能寫
         for t in range(TRIES):
             seed = int(rk[:6], 16) % 90000 + 100 * no + t
-            with tempfile.TemporaryDirectory(dir=work, prefix=prefix) as tmp:
+            with tempfile.TemporaryDirectory(dir=scratch) as tmp:
                 tmp = Path(tmp)
                 mp3 = tmp / 'clip.mp3'
                 try:
                     heard = synth(spoken, voice, seed, mp3, tmp)
                     ok, info = auto_check(mp3, spoken, heard)
                 except SystemExit:
-                    db.execute("update job set state='pending',lease_token=null,lease_until=null where render_key=?", (rk,))
+                    with db:
+                        db.execute(f"update job set state='pending',lease_token=null,lease_until=null where {held}", (rk, token))
                     raise
                 except Exception as e:
                     ok, info, heard = False, {'problems': [f'合成或檢查出錯：{type(e).__name__}']}, ''
@@ -385,21 +387,28 @@ def run(db, work, worker, limit, synth, die_after=None, desc=False):
                     os._exit(9)   # 測試用：模擬中途被殺
                 if mp3.exists():
                     with db:
-                        db.execute('begin immediate')
-                        add_take(db, work, rk, no, mp3, seed=seed, worker=worker, heard=heard, match=info.get('asr_match'),
-                                 verdict='pending' if ok else 'rejected', reason=None if ok else '自動檢查：' + '；'.join(info['problems']),
-                                 checks=info)
-                        if ok:   # 待審錄音與工作狀態同一筆交易提交
-                            db.execute("update job set state='review',lease_token=null,lease_until=null,last_error=null where render_key=?", (rk,))
+                        db.execute('begin immediate')   # 核對 lease 與寫入同一筆交易：被改動或重排的工作，舊程序不能再寫
+                        lost = not db.execute(f'select 1 from job where {held}', (rk, token)).fetchone()
+                        if not lost:
+                            add_take(db, work, rk, no, mp3, seed=seed, worker=worker, heard=heard, match=info.get('asr_match'),
+                                     verdict='pending' if ok else 'rejected', reason=None if ok else '自動檢查：' + '；'.join(info['problems']),
+                                     checks=info)
+                            if ok:   # 待審錄音與工作狀態同一筆交易提交
+                                db.execute(f"update job set state='review',lease_token=null,lease_until=null,last_error=null where {held}", (rk, token))
+                    if lost:
+                        print(rk[:10], spoken, '工作已不在本機手上（被改動或重排），這次錄音不入庫', flush=True)
+                        break
                     no += 1
             last = '；'.join(info.get('problems', []))
             print(rk[:10], spoken, 'OK' if ok else 'DIFF ' + last, flush=True)
             if ok:
                 break
+        if lost:
+            continue
         if not ok:
             with db:
                 db.execute('begin immediate')
-                db.execute("update job set state='failed',lease_token=null,lease_until=null,last_error=? where render_key=?", (last, rk))
+                db.execute(f"update job set state='failed',lease_token=null,lease_until=null,last_error=? where {held}", (last, rk, token))
         done += 1
         streak = [] if ok else streak + [re.sub(r'[\d.\-（）]+', '', last)]
         if len(streak) >= STOP_SAME and len(set(streak[-STOP_SAME:])) == 1:
@@ -428,6 +437,7 @@ def mark(db, prefix, take_no, accept, by, reason, redo):
         raise SystemExit('核准、退回都要寫 --by 和 --reason')
     with db:
         db.execute('begin immediate')
+        refuse_running(db, rk)
         db.execute('update take set verdict=?,reviewer=?,reason=? where render_key=? and take_no=?',
                    ('accepted' if accept else 'rejected', by, reason, rk, take_no))
         if accept:
@@ -442,7 +452,14 @@ def mark(db, prefix, take_no, accept, by, reason, redo):
     return rk
 
 
+def refuse_running(db, rk):
+    # 在同一筆寫入交易裡核對：正在錄的工作不能改狀態或重排，等那台做完再處理
+    if db.execute("select 1 from job where render_key=? and state='running'", (rk,)).fetchone():
+        raise SystemExit(f'{rk[:12]} 正在錄（running），等這筆做完再核准、退回或重錄')
+
+
 def requeue(db, rk):
+    refuse_running(db, rk)
     db.execute("update job set state='pending',tries=0,last_error=null,lease_token=null,lease_until=null where render_key=?", (rk,))
 
 

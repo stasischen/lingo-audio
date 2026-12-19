@@ -328,3 +328,57 @@ def test_same_worker_cannot_run_twice(tmp_path):
     lock = vc.Writer(work, 'run-fake')
     cli(work, 'run', '--synth', 'fake', ok=False)
     del lock
+
+
+def test_worker_scratch_cleanup_does_not_touch_similar_names(tmp_path):
+    """w1-night 持有自己的鎖與暫存檔時開 w1：w1 只清 tmp-run/w1，不碰 w1-night 的。"""
+    work = tmp_path / 'work'
+    cli(work, 'add', str(manifest(tmp_path)), '--snapshot', 's1')
+    lock = vc.Writer(work, 'run-w1-night')
+    theirs = work / 'tmp-run' / 'w1-night' / 'tmpx' / 'clip.mp3'
+    theirs.parent.mkdir(parents=True)
+    theirs.write_bytes(b'in use')
+    db = vc.connect(work)
+    assert vc.run(db, work, 'w1', 0, vc.synth_fake) == (3, 0)
+    assert theirs.read_bytes() == b'in use'
+    del lock
+
+
+def test_running_job_cannot_be_requeued_or_marked(tmp_path):
+    work, db = make_work(tmp_path, accept=False)
+    rk = db.execute('select render_key from job order by render_key limit 1').fetchone()[0]
+    db.execute("update job set state='running',worker='w1',lease_token='x',lease_until=1 where render_key=?", (rk,))
+    cli(work, 'rerecord', rk[:12], '--reason', '語氣', ok=False)
+    for args in (['--reject', '--redo'], ['--reject'], ['--accept']):
+        cli(work, 'mark', rk[:12], '--take', '1', *args, '--by', 'x', '--reason', 'y', ok=False)
+    row = db.execute('select state,lease_token from job where render_key=?', (rk,)).fetchone()
+    assert tuple(row) == ('running', 'x')
+    assert db.execute('select verdict from take where render_key=?', (rk,)).fetchone()[0] == 'pending'
+
+
+def test_old_worker_without_lease_cannot_write(tmp_path):
+    """合成途中這筆被別台接手（lease 換人）：舊程序不寫錄音、不改工作狀態。"""
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        vc.ensure_demand(db, 's1', ROWS[0])
+    rk = db.execute('select render_key from job').fetchone()[0]
+    other = vc.connect(work)
+
+    def synth(spoken, voice, seed, out, tmp):
+        other.execute("update job set lease_token='new',worker='w2' where render_key=?", (rk,))
+        return vc.synth_fake(spoken, voice, seed, out, tmp)
+
+    assert vc.run(db, work, 'w1', 0, synth) == (0, 0)
+    assert tuple(db.execute('select state,lease_token,worker from job').fetchone()) == ('running', 'new', 'w2')
+    assert db.execute('select count(*) from take').fetchone()[0] == 0
+
+    def boom(*a):
+        other.execute("update job set lease_token='newer' where render_key=?", (rk,))
+        raise SystemExit('合成引擎連不上')
+
+    other.execute("update job set state='pending',lease_token=null,lease_until=null where render_key=?", (rk,))
+    with pytest.raises(SystemExit):
+        vc.run(db, work, 'w1', 0, boom)
+    assert tuple(db.execute('select state,lease_token from job').fetchone()) == ('running', 'newer')
