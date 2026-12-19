@@ -1,6 +1,6 @@
 """全語音量產系統：版本發布、增量清單、可續跑的工作紀錄、審聽退修、匯出。
 
-工作資料庫放 work/catalog.sqlite（不進 git、不發布），Mac 單一寫入（flock）。
+工作資料庫放 work/catalog.sqlite（不進 git、不發布），Mac 單一寫入（flock，鎖在各自的 --work；--out 可共用，發布只清自己建的暫存）。
   import-audio <audio.json> --snapshot S      把既有 audio.json（例：第 1 課）匯入，沿用已驗收的檔
   import-pilot <pilot100 目錄> --snapshot S   匯入 C 款 100 筆試錄（含候選錄音與 Max 的驗收）
   lesson-manifest <課> --content --core       由課程算出需求清單（jsonl，可接 add）
@@ -481,19 +481,22 @@ def release(db, work, out, release_id, snapshot, partial, activate):
         print(f'補完上次中斷的發布：{release_id}')
     else:
         out.mkdir(parents=True, exist_ok=True)
-        for d in out.glob('.build-*'):      # 上次中斷留下的暫存（單一寫入鎖下，沒有別人在建）
-            shutil.rmtree(d, ignore_errors=True)
+        # 輸出目錄可能被別的工作目錄共用：只清自己這次建的暫存，別人的或舊的 .build-* 一律不碰
         tmp = Path(tempfile.mkdtemp(dir=out, prefix='.build-'))
-        for d, t in items:
-            dst = tmp / d['file']
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            if not dst.exists():
-                shutil.copyfile(work / t['path'], dst)
-        created = now()
-        (tmp / 'index.json').write_text(json.dumps({**body, 'created': created}, ensure_ascii=False, indent=1) + '\n')
-        (tmp / 'listen.html').write_text(listen_page(release_id, index))
-        verify(tmp)                         # 在暫存目錄驗完才發布
-        os.replace(tmp, target)
+        try:
+            for d, t in items:
+                dst = tmp / d['file']
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if not dst.exists():
+                    shutil.copyfile(work / t['path'], dst)
+            created = now()
+            (tmp / 'index.json').write_text(json.dumps({**body, 'created': created}, ensure_ascii=False, indent=1) + '\n')
+            (tmp / 'listen.html').write_text(listen_page(release_id, index))
+            verify(tmp)                     # 在暫存目錄驗完才發布
+            os.replace(tmp, target)
+        except BaseException:
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise
     with db:
         db.execute('begin')
         db.execute('insert into release values(?,?,?,?)', (release_id, snapshot, created, int(not missing)))
@@ -534,9 +537,14 @@ def verify(release_dir):
 
 def activate_release(out, release_id):
     verify(out / release_id)
-    tmp = out / '.current.tmp'
-    tmp.write_text(json.dumps({'release': release_id, 'activated': now()}) + '\n')
-    os.replace(tmp, out / 'current.json')
+    fd, tmp = tempfile.mkstemp(dir=out, prefix='.current-')    # 每次自己的暫存檔，共用輸出目錄也不互相覆寫
+    try:
+        with os.fdopen(fd, 'w') as f:
+            f.write(json.dumps({'release': release_id, 'activated': now()}) + '\n')
+        os.replace(tmp, out / 'current.json')
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
     print(f'目前版本 → {release_id}（舊版都還在，可用 activate 回退）')
 
 
