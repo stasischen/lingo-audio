@@ -139,8 +139,8 @@ def take_path(rk, no):
     return f'takes/{rk[:2]}/{rk}-{no}.mp3'
 
 
-def store_take(work, rk, no, src, **meta):
-    """把成品放進版本化路徑；已有該檔就不覆蓋（只在確認沒有資料庫紀錄時才會碰到孤兒檔）。"""
+def store_take(work, rk, no, src):
+    """把成品放進版本化路徑。只在資料庫沒有這筆錄音時才寫檔（有檔也只是沒入庫的孤兒檔）。"""
     rel = take_path(rk, no)
     dst = work / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +150,12 @@ def store_take(work, rk, no, src, **meta):
 
 
 def add_take(db, work, rk, no, src, *, seed, worker, heard, match, verdict='pending', reviewer=None, reason=None, checks=None):
+    # 先核對同號錄音再寫檔：已入庫的檔（可能已核准）任何情況都不覆蓋
+    old = db.execute('select file_sha,path from take where render_key=? and take_no=?', (rk, no)).fetchone()
+    if old:
+        if sha_file(src) != old['file_sha']:
+            raise SystemExit(f'take 已有同鍵但內容不同（file_sha）：{rk[:12]} 第 {no} 份，原檔與紀錄不動，請人工判定')
+        return False
     rel, sha = store_take(work, rk, no, src)
     duration = round(probe_duration(work / rel) * 1000)
     row = {'render_key': rk, 'take_no': no, 'file_sha': sha, 'path': rel, 'duration_ms': duration, 'bytes': (work / rel).stat().st_size,
@@ -330,7 +336,14 @@ def synth_real(spoken, voice_id, seed, out_mp3, tmp, voice_dirs):
 def run(db, work, worker, limit, synth, die_after=None):
     for d in work.glob('tmp*'):      # 上次被殺掉留下的暫存夾
         shutil.rmtree(d, ignore_errors=True)
-    stale = db.execute("update job set state='pending',lease_token=null,lease_until=null where state='running'").rowcount
+    # 上次中斷的工作依已入庫的錄音對帳：已有待審錄音就直接進待審，不重錄；否則退回待錄
+    with db:
+        db.execute('begin')
+        review = db.execute("update job set state='review',lease_token=null,lease_until=null where state='running' and exists("
+                            "select 1 from take t where t.render_key=job.render_key and t.verdict='pending')").rowcount
+        stale = db.execute("update job set state='pending',lease_token=null,lease_until=null where state='running'").rowcount
+    if review:
+        print(f'上次中斷的 {review} 筆已有待審錄音，直接轉待審')
     if stale:
         print(f'上次中斷的 {stale} 筆工作退回待錄，從斷點續跑')
     done = 0
@@ -367,15 +380,17 @@ def run(db, work, worker, limit, synth, die_after=None):
                         add_take(db, work, rk, no, mp3, seed=seed, worker=worker, heard=heard, match=info.get('asr_match'),
                                  verdict='pending' if ok else 'rejected', reason=None if ok else '自動檢查：' + '；'.join(info['problems']),
                                  checks=info)
+                        if ok:   # 待審錄音與工作狀態同一筆交易提交
+                            db.execute("update job set state='review',lease_token=null,lease_until=null,last_error=null where render_key=?", (rk,))
                     no += 1
             last = '；'.join(info.get('problems', []))
             print(rk[:10], spoken, 'OK' if ok else 'DIFF ' + last, flush=True)
             if ok:
                 break
-        with db:
-            db.execute('begin')
-            db.execute("update job set state=?,lease_token=null,lease_until=null,last_error=? where render_key=?",
-                       ('review' if ok else 'failed', None if ok else last, rk))
+        if not ok:
+            with db:
+                db.execute('begin')
+                db.execute("update job set state='failed',lease_token=null,lease_until=null,last_error=? where render_key=?", (last, rk))
         done += 1
         streak = [] if ok else streak + [re.sub(r'[\d.\-（）]+', '', last)]
         if len(streak) >= STOP_SAME and len(set(streak[-STOP_SAME:])) == 1:
@@ -428,7 +443,7 @@ def release(db, work, out, release_id, snapshot, partial, activate):
     if not re.fullmatch(r'[a-z0-9][a-z0-9._-]*', release_id):
         raise SystemExit('版本名只用小寫英數與 . _ -')
     target = out / release_id
-    if target.exists() or db.execute('select 1 from release where release_id=?', (release_id,)).fetchone():
+    if db.execute('select 1 from release where release_id=?', (release_id,)).fetchone():
         raise SystemExit(f'版本 {release_id} 已存在，已發布版本不可覆寫；請用新版本名')
     snaps = snapshot.split(',')
     demands = db.execute(f'select * from demand where snapshot in ({",".join("?" * len(snaps))}) order by source_ns,source_id,role', snaps).fetchall()
@@ -449,34 +464,42 @@ def release(db, work, out, release_id, snapshot, partial, activate):
         items.append((d, t))
     if missing and not partial:
         raise SystemExit(f'{len(missing)} 筆沒有核准錄音（例：{missing[:3]}）；確定要發不完整版本請加 --partial')
-    tmp = Path(tempfile.mkdtemp(dir=out if out.exists() else None, prefix='.build-')) if out.exists() else None
-    if tmp is None:
-        out.mkdir(parents=True)
-        tmp = Path(tempfile.mkdtemp(dir=out, prefix='.build-'))
-    index = []
     for d, t in items:
-        src = work / t['path']
-        if sha_file(src) != t['file_sha']:
+        if sha_file(work / t['path']) != t['file_sha']:
             raise SystemExit(f'工作檔被改過：{t["path"]}')
-        dst = tmp / d['file']
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        if not dst.exists():
-            shutil.copyfile(src, dst)
-        index.append({'id': d['source_id'], 'kind': d['kind'], 'role': d['role'], 'purpose': d['purpose'], 'text': d['text'],
-                      'file': d['file'], 'sha256': t['file_sha'], 'bytes': t['bytes'], 'duration_ms': t['duration_ms']})
-    created = now()
-    (tmp / 'index.json').write_text(json.dumps({'schema': 1, 'release': release_id, 'snapshot': snapshot, 'created': created,
-                                                'complete': not missing, 'missing': missing, 'exceptions': exceptions, 'items': index},
-                                               ensure_ascii=False, indent=1) + '\n')
-    (tmp / 'listen.html').write_text(listen_page(release_id, index))
+    index = [{'id': d['source_id'], 'kind': d['kind'], 'role': d['role'], 'purpose': d['purpose'], 'text': d['text'],
+              'file': d['file'], 'sha256': t['file_sha'], 'bytes': t['bytes'], 'duration_ms': t['duration_ms']} for d, t in items]
+    body = {'schema': 1, 'release': release_id, 'snapshot': snapshot, 'complete': not missing, 'missing': missing,
+            'exceptions': exceptions, 'items': index}
+    if target.exists():
+        # 上次已更名成版本目錄、但資料庫還沒記錄就中斷：內容與現在算出的一致才補記錄，否則要人判定
+        old = json.loads((target / 'index.json').read_text()) if (target / 'index.json').is_file() else None
+        if not old or {k: v for k, v in old.items() if k != 'created'} != body:
+            raise SystemExit(f'版本目錄 {target} 已存在但資料庫沒有紀錄，且內容與目前不符；請人工判定，不覆寫')
+        verify(target)
+        created = old['created']
+        print(f'補完上次中斷的發布：{release_id}')
+    else:
+        out.mkdir(parents=True, exist_ok=True)
+        for d in out.glob('.build-*'):      # 上次中斷留下的暫存（單一寫入鎖下，沒有別人在建）
+            shutil.rmtree(d, ignore_errors=True)
+        tmp = Path(tempfile.mkdtemp(dir=out, prefix='.build-'))
+        for d, t in items:
+            dst = tmp / d['file']
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if not dst.exists():
+                shutil.copyfile(work / t['path'], dst)
+        created = now()
+        (tmp / 'index.json').write_text(json.dumps({**body, 'created': created}, ensure_ascii=False, indent=1) + '\n')
+        (tmp / 'listen.html').write_text(listen_page(release_id, index))
+        verify(tmp)                         # 在暫存目錄驗完才發布
+        os.replace(tmp, target)
     with db:
         db.execute('begin')
         db.execute('insert into release values(?,?,?,?)', (release_id, snapshot, created, int(not missing)))
         for d, t in items:
             db.execute('insert or ignore into selection values(?,?,?)', (release_id, d['render_key'], t['take_no']))
-    os.replace(tmp, target)
     print(f'版本 {release_id}：{len(index)} 個檔，缺 {len(missing)}，例外 {len(exceptions)}，{target}')
-    verify(target)
     if activate:
         activate_release(out, release_id)
 
