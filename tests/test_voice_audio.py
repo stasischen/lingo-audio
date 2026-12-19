@@ -86,6 +86,16 @@ def test_whisper_comparison_preserves_korean_differences():
     assert not same('안녕하세요 OK', '안녕하세요.')
 
 
+def test_whisper_comparison_accepts_liaison_only():
+    assert same('포구', '폭우')
+    assert same('으막', '음악')
+    assert same('조아요', '좋아요')
+    assert same('한구거', '한국어')
+    assert not same('포고', '폭우')
+    assert not same('보구', '폭우')
+    assert not same('처음에요.', '처음 해요.')
+
+
 def test_acceptance_only_covers_reviewed_bytes(tmp_path, monkeypatch):
     import hashlib
     monkeypatch.setattr(v, 'ROOT', tmp_path)

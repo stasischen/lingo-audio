@@ -37,10 +37,29 @@ def readings(text):
     return text
 
 
+# 收音（單一）接到 ㅇ 開頭的下一字會移過去念：폭우→[포구]、음악→[으막]；ㅎ 收音在 ㅇ 前不發音：좋아→[조아]。
+LIAISON = {1: 0, 2: 1, 4: 2, 7: 3, 8: 5, 16: 6, 17: 7, 19: 9, 20: 10, 22: 12, 23: 14, 24: 15, 25: 16, 26: 17}
+
+
+def liaison(text):
+    """Whisper 對短詞常照讀音寫（폭우 寫成 포구）；兩邊都套連音後再比，雙收音和其他音變不處理。"""
+    cs = list(text)
+    for i in range(len(cs) - 1):
+        a, b = ord(cs[i]) - 0xAC00, ord(cs[i + 1]) - 0xAC00
+        if not (0 <= a < 11172 and 0 <= b < 11172) or b // 588 != 11:
+            continue
+        t = a % 28
+        if t == 27:
+            cs[i] = chr(0xAC00 + a - t)
+        elif t in LIAISON:
+            cs[i], cs[i + 1] = chr(0xAC00 + a - t), chr(0xAC00 + LIAISON[t] * 588 + b % 588)
+    return ''.join(cs)
+
+
 def same(heard, surface):
-    """只對齊空白、標點、數字與單位，保留名字和韓文字差異。"""
+    """只對齊空白、標點、數字與單位、連音，保留名字和其他韓文字差異。"""
     def spoken(text):
         return ''.join(c for c in readings(unicodedata.normalize('NFC', text)) if c.isalnum())
 
     expected = spoken(surface)
-    return bool(expected) and spoken(heard) == expected
+    return bool(expected) and (spoken(heard) == expected or liaison(spoken(heard)) == liaison(expected))
