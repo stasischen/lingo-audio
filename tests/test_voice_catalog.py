@@ -480,3 +480,94 @@ def test_engine_error_body_read_timeout_stops_worker(tmp_path, monkeypatch, code
     n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)
     assert n == 4 and bad == 0
     assert {r[0] for r in db.execute('select state from job')} == {'review'}
+
+
+def test_lesson_manifest_single_syllable_period_reaches_engine(tmp_path):
+    """一般批次入口：lesson_manifest → 需求 → 錄音工作 → 引擎，單音節字念稿含句號；原文、檔名、句子不變。"""
+    from test_voice_audio import single_syllable_lesson
+    content = single_syllable_lesson(tmp_path / 'c')
+    rows = list(vc.lesson_manifest(content, content, 'ko', 'ko-a1-l001'))
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for r in rows:
+            vc.ensure_demand(db, 's1', r)
+    d = {r['source_id']: r for r in db.execute('select d.source_id,d.text,d.file,r.spoken from demand d join rendering r using(render_key)')}
+    word = next(r for r in rows if r['source_id'] == 'ko:n:탁')
+    assert (d['ko:n:탁']['text'], d['ko:n:탁']['spoken'], d['ko:n:탁']['file']) == ('탁', '탁.', word['file'])
+    assert d['ko:n:가방']['spoken'] == '가방'
+    sid = 'ex.ko.s.ko-a1-l001.000001'
+    assert d[sid]['text'] == d[sid]['spoken'] == '탁 가방.'
+    sent = []
+
+    def synth(spoken, *a):
+        sent.append(spoken)
+        return vc.synth_fake(spoken, *a)
+    vc.run(db, work, 'test', 0, synth)
+    assert sorted(sent) == sorted(['탁.', '가방', '탁 가방.'])
+
+
+def test_existing_plain_word_keeps_its_rendering_under_new_rule(tmp_path):
+    """規則上線前已錄（含已核准）的單音節字：新快照沿用原念稿與核准錄音，不重錄、不作廢。"""
+    work, db = make_work(tmp_path)                       # ROWS 的 책 以舊念稿「책」錄好並核准
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'spoken': '책.'})
+    assert st == '重用'
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '책'
+    assert vc.run(db, work, 'test', 0, vc.synth_fake) == (0, 0)
+    # 全新的單音節字照新規則
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'source_id': 'ko:n:빵', 'text': '빵', 'spoken': '빵.'})
+    assert st == '新增'
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '빵.'
+
+
+def test_unapproved_plain_word_switches_to_period(tmp_path):
+    """舊念稿沒有人核准（只錄過、沒過檢查或沒聲音）：新快照改用加句號念稿重錄——加句號就是為了修這些。"""
+    work, db = make_work(tmp_path, accept=False)          # 책 以「책」錄過，待審、未核准
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'spoken': '책.'})
+    assert st == '新增'
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '책.'
+    sent = []
+
+    def synth(spoken, *a):
+        sent.append(spoken)
+        return vc.synth_fake(spoken, *a)
+    vc.run(db, work, 'test', 0, synth)
+    assert sent == ['책.']
+
+
+def test_existing_word_explicit_reading_not_reverted(tmp_path):
+    """舊工作已有原文念稿 AI，新快照明確指定念稿 에이아이：照新念稿送引擎，不沿用舊原文。"""
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    row = {**ROWS[1], 'source_id': 'ko:n:AI', 'text': 'AI', 'spoken': 'AI'}
+    with db:
+        db.execute('begin')
+        vc.ensure_demand(db, 's1', row)                  # 舊項目只有待錄，沒有音檔
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**row, 'spoken': '에이아이'})
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '에이아이'
+    sent = []
+
+    def synth(spoken, *a):
+        sent.append(spoken)
+        return vc.synth_fake(spoken, *a)
+    vc.run(db, work, 'test', 0, synth)
+    assert '에이아이' in sent
+
+
+def test_auto_check_flags_overlong_short_word(tmp_path):
+    """單音節字發聲約 1 秒（多念了音節）要抓出來；正常長度不誤判。"""
+    ok_mp3, long_mp3 = tmp_path / 'ok.mp3', tmp_path / 'long.mp3'
+    vc.synth_fake('통', 'buddy-ko-v1', 1, ok_mp3, tmp_path)
+    vc.synth_fake('가나다라', 'buddy-ko-v1', 1, long_mp3, tmp_path)     # 1.3 秒的聲音
+    assert vc.auto_check(ok_mp3, '통.', '통')[0]
+    problems = vc.auto_check(long_mp3, '통.', '통')[1]['problems']
+    assert any('發聲過長' in p for p in problems)
