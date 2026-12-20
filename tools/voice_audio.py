@@ -20,6 +20,7 @@ TRIES = 6
 SR = 24000
 LUFS = -16.0
 SYL = re.compile(r'[가-힣]')
+JAMO_HEAD = re.compile(r'[\u3131-\u318E\u1100-\u11FF]')   # 單獨字母（相容字母與組合用字母）
 
 
 def nfc(s):
@@ -45,9 +46,19 @@ def word_file(lang, atom_id, text, voice):
 
 
 def is_word(atom_id, text):
-    """詞綴、單獨字母語尾（沒有完整韓文音節）不做單字音檔。"""
+    """詞綴、單獨字母語尾（沒有完整韓文音節，或以 ㄹ、ㅂ 這類單獨字母開頭，如 ㄹ세라、ㅂ니다）不做單字音檔：
+    單獨念不成字，模型會念成「리을 세라」；從例句聽。2026-12-20 負責人核准。"""
     pos = atom_id.split(':')[1]
-    return pos != 'affix' and not atom_id.split(':', 2)[2].startswith('-') and bool(SYL.search(nfc(text)))
+    t = nfc(text).lstrip()
+    return (pos != 'affix' and not atom_id.split(':', 2)[2].startswith('-') and bool(SYL.search(t))
+            and not JAMO_HEAD.match(t))
+
+
+def word_spoken(text):
+    """單字朗讀稿：單一音節的字（如 탁、뱀）後面加句號。不加時模型常念不出聲音或拖到 47 秒；
+    2026-12-20 第一檔 110 個沒過的單音節字加句號重錄：拖長、截尾、沒聲音全部消失。畫面顯示的字不變。"""
+    t = nfc(text).strip()
+    return t + '.' if len(t) == 1 and SYL.fullmatch(t) else t
 
 
 def load_lesson(content, lesson):

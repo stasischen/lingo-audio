@@ -27,6 +27,9 @@ def test_skip_affix_and_jamo():
     assert not v.is_word('ko:affix:-님', '-님')
     assert not v.is_word('ko:e:ㄴ', 'ㄴ')
     assert v.is_word('ko:n:이름', '이름')
+    for e in ('ㄹ세라', 'ㅂ니다', 'ㄹ 수 있', 'ㄴ데요'):   # 單獨字母開頭的語尾
+        assert not v.is_word(f'ko:e:{e}', e)
+    assert v.is_word('ko:n:값', '값')
 
 
 def test_collision_detected():
@@ -113,3 +116,10 @@ def test_acceptance_only_covers_reviewed_bytes(tmp_path, monkeypatch):
     assert v.status({**item, 'text': 'changed'}, old) == '過期'
     clip.write_bytes(b'two')
     assert v.status(item, old) == 'Whisper 未通過'
+
+
+def test_single_syllable_word_gets_period():
+    assert v.word_spoken('탁') == '탁.'
+    assert v.word_spoken(' 뱀 ') == '뱀.'
+    assert v.word_spoken('가방') == '가방'
+    assert v.word_spoken('-님') == '-님'
