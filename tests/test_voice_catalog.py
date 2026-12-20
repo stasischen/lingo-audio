@@ -390,12 +390,18 @@ def test_engine_http_error_fails_only_that_item(tmp_path):
     class H(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
             self.rfile.read(int(self.headers['content-length'])); self.send_response(500); self.end_headers()
+            if self.path == '/v1/tts':   # 真引擎的「沒產生聲音」回覆（乙機實測「탁」）
+                self.wfile.write(b'{"statusCode":500,"message":"No audio generated, please check the input text.","error":"Internal Server Error"}')
+            else:                        # 其他原因的 500：不能確定是這句的問題
+                self.wfile.write(b'{"statusCode":500,"message":"Failed to generate speech"}')
         def log_message(self, *a): pass
     srv = http.server.HTTPServer(('127.0.0.1', 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         with pytest.raises(vc.EngineReplyError):
             vc.post_engine(f'http://127.0.0.1:{srv.server_port}/v1/tts', b'x')
+        with pytest.raises(SystemExit):
+            vc.post_engine(f'http://127.0.0.1:{srv.server_port}/other', b'x')
     finally:
         srv.shutdown(); srv.server_close()
     with pytest.raises(SystemExit):

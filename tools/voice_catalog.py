@@ -300,21 +300,27 @@ def synth_fake(spoken, voice_id, seed, out_mp3, tmp):
     return spoken
 
 
+# Fish 伺服器在模型對這句沒產生任何聲音時回 500 並帶這段訊息（fish-speech tools/server/inference.py）；
+# 2026-12-20 乙機實測「탁」各種子都回 {"message":"No audio generated, please check the input text."}
+NO_AUDIO = 'No audio generated'
+
+
 class EngineReplyError(RuntimeError):
     """引擎有回應但這一句沒合成出來（例如模型一開始就結束、沒產生聲音）：只算這一筆失敗，換種子重試。"""
 
 
 def post_engine(url, data):
-    """只有 HTTP 500（模型對這句一開始就結束、沒產生聲音）算這一句失敗（EngineReplyError），換種子重試、批次繼續；
-    連不上或其他 HTTP 錯誤（503 服務不可用等）都視為引擎不能用，整台停（SystemExit），手上這筆由 run() 退回待錄。"""
+    """只有 HTTP 500 且回覆寫明沒產生聲音（NO_AUDIO）才算這一句失敗（EngineReplyError），換種子重試、批次繼續；
+    連不上或其他 HTTP 錯誤（503 服務不可用、其他原因的 500 等）都視為引擎不能用，整台停（SystemExit），手上這筆由 run() 退回待錄。"""
     import urllib.error, urllib.request
     req = urllib.request.Request(url, data=data, headers={'content-type': 'application/msgpack'})
     try:
         return urllib.request.urlopen(req, timeout=300).read()
     except urllib.error.HTTPError as e:
-        if e.code == 500:
+        detail = e.read(2000).decode('utf-8', 'replace')
+        if e.code == 500 and NO_AUDIO in detail:
             raise EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
-        raise SystemExit(f'合成引擎暫時不能用（HTTP {e.code}），本台停止，手上這筆退回待錄')
+        raise SystemExit(f'合成引擎暫時不能用（HTTP {e.code}），本台停止，手上這筆退回待錄：{detail[:200]}')
     except OSError as e:
         raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')
 
