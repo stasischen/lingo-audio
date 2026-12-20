@@ -523,3 +523,24 @@ def test_existing_plain_word_keeps_its_rendering_under_new_rule(tmp_path):
         rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'source_id': 'ko:n:빵', 'text': '빵', 'spoken': '빵.'})
     assert st == '新增'
     assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '빵.'
+
+
+def test_existing_word_explicit_reading_not_reverted(tmp_path):
+    """舊工作已有原文念稿 AI，新快照明確指定念稿 에이아이：照新念稿送引擎，不沿用舊原文。"""
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    row = {**ROWS[1], 'source_id': 'ko:n:AI', 'text': 'AI', 'spoken': 'AI'}
+    with db:
+        db.execute('begin')
+        vc.ensure_demand(db, 's1', row)                  # 舊項目只有待錄，沒有音檔
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**row, 'spoken': '에이아이'})
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '에이아이'
+    sent = []
+
+    def synth(spoken, *a):
+        sent.append(spoken)
+        return vc.synth_fake(spoken, *a)
+    vc.run(db, work, 'test', 0, synth)
+    assert '에이아이' in sent
