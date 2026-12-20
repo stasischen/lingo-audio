@@ -300,6 +300,36 @@ def synth_fake(spoken, voice_id, seed, out_mp3, tmp):
     return spoken
 
 
+# Fish 伺服器在模型對這句沒產生任何聲音時回 500 並帶這段訊息（fish-speech tools/server/inference.py）；
+# 2026-12-20 乙機實測「탁」各種子都回 {"message":"No audio generated, please check the input text."}
+NO_AUDIO = 'No audio generated'
+
+
+class EngineReplyError(RuntimeError):
+    """引擎有回應但這一句沒合成出來（例如模型一開始就結束、沒產生聲音）：只算這一筆失敗，換種子重試。"""
+
+
+def post_engine(url, data):
+    """只有 HTTP 500 且回覆寫明沒產生聲音（NO_AUDIO）才算這一句失敗（EngineReplyError），換種子重試、批次繼續；
+    連不上或其他 HTTP 錯誤（503 服務不可用、其他原因的 500 等）都視為引擎不能用，整台停（SystemExit），手上這筆由 run() 退回待錄。"""
+    import urllib.error, urllib.request
+    req = urllib.request.Request(url, data=data, headers={'content-type': 'application/msgpack'})
+    try:
+        return urllib.request.urlopen(req, timeout=300).read()
+    except urllib.error.HTTPError as e:
+        detail = ''
+        if e.code == 500:   # 只有 500 要看本文判斷；其他錯誤不等本文直接停
+            try:
+                detail = e.read(2000).decode('utf-8', 'replace')
+            except OSError as read_err:   # 本文讀不到（逾時等）：無法確認是這句的問題，整台停
+                raise SystemExit(f'合成引擎回 HTTP 500 但讀不到錯誤內容，本台停止，手上這筆退回待錄：{read_err}')
+            if NO_AUDIO in detail:
+                raise EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
+        raise SystemExit(f'合成引擎暫時不能用（HTTP {e.code}），本台停止，手上這筆退回待錄：{detail[:200]}')
+    except OSError as e:
+        raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')
+
+
 def synth_real(spoken, voice_id, seed, out_mp3, tmp, voice_dirs):
     import io, urllib.request
     import numpy as np, soundfile as sf, ormsgpack, mlx_whisper
@@ -314,11 +344,7 @@ def synth_real(spoken, voice_id, seed, out_mp3, tmp, voice_dirs):
     payload = {'text': spoken, 'seed': seed, 'format': 'wav', 'normalize': False, 'references': [{'audio': ref, 'text': v['text']}]}
     if v.get('profile') == 'single_chunk':
         payload['single_chunk'] = True
-    req = urllib.request.Request(va.URL, data=ormsgpack.packb(payload), headers={'content-type': 'application/msgpack'})
-    try:
-        body = urllib.request.urlopen(req, timeout=300).read()
-    except OSError as e:
-        raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')
+    body = post_engine(va.URL, ormsgpack.packb(payload))
     a, sr = sf.read(io.BytesIO(body))
     a = a.mean(1) if a.ndim > 1 else a
     a = resample_poly(a, va.SR, sr) if sr != va.SR else a
@@ -382,7 +408,7 @@ def run(db, work, worker, limit, synth, die_after=None, desc=False):
                         db.execute(f"update job set state='pending',lease_token=null,lease_until=null where {held}", (rk, token))
                     raise
                 except Exception as e:
-                    ok, info, heard = False, {'problems': [f'合成或檢查出錯：{type(e).__name__}']}, ''
+                    ok, info, heard = False, {'problems': [str(e) if isinstance(e, EngineReplyError) else f'合成或檢查出錯：{type(e).__name__}']}, ''
                 if die_after is not None and done >= die_after:
                     os._exit(9)   # 測試用：模擬中途被殺
                 if mp3.exists():

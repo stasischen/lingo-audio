@@ -382,3 +382,101 @@ def test_old_worker_without_lease_cannot_write(tmp_path):
     with pytest.raises(SystemExit):
         vc.run(db, work, 'w1', 0, boom)
     assert tuple(db.execute('select state,lease_token from job').fetchone()) == ('running', 'newer')
+
+
+def test_engine_http_error_fails_only_that_item(tmp_path):
+    """引擎回 500（模型沒產生聲音）只讓那一句失敗；連不上才整批停。"""
+    import http.server, threading
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers['content-length'])); self.send_response(500); self.end_headers()
+            if self.path == '/v1/tts':   # 真引擎的「沒產生聲音」回覆（乙機實測「탁」）
+                self.wfile.write(b'{"statusCode":500,"message":"No audio generated, please check the input text.","error":"Internal Server Error"}')
+            else:                        # 其他原因的 500：不能確定是這句的問題
+                self.wfile.write(b'{"statusCode":500,"message":"Failed to generate speech"}')
+        def log_message(self, *a): pass
+    srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(vc.EngineReplyError):
+            vc.post_engine(f'http://127.0.0.1:{srv.server_port}/v1/tts', b'x')
+        with pytest.raises(SystemExit):
+            vc.post_engine(f'http://127.0.0.1:{srv.server_port}/other', b'x')
+    finally:
+        srv.shutdown(); srv.server_close()
+    with pytest.raises(SystemExit):
+        vc.post_engine(f'http://127.0.0.1:{srv.server_port}/v1/tts', b'x')   # 已關：連不上
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for w in ['가다', '나다', '다다']:
+            vc.ensure_demand(db, 's1', {**ROWS[0], 'source_id': f'ko:v:{w}', 'text': w, 'spoken': w, 'file': f'ko/word/v-{w}.mp3'})
+    def synth(s, v, seed, out, tmp):
+        if s == '나다':
+            raise vc.EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
+        return vc.synth_fake(s, v, seed, out, tmp)
+    n, bad = vc.run(db, work, 'test', 0, synth)
+    states = dict(db.execute('select r.spoken, j.state from job j join rendering r using(render_key)').fetchall())
+    assert bad == 0 and n == 3 and states['나다'] == 'failed'
+    assert db.execute("select last_error from job j join rendering r using(render_key) where r.spoken='나다'").fetchone()[0].startswith('引擎回 HTTP 500')
+
+
+def test_engine_503_stops_worker_and_resume_recovers(tmp_path):
+    """引擎回 503（服務不可用）：整台停、手上這筆退回待錄、不標失敗；引擎恢復後正常續跑全部完成。"""
+    import http.server, threading
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers['content-length'])); self.send_response(503); self.end_headers()
+        def log_message(self, *a): pass
+    srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{srv.server_port}/v1/tts'
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for w in ['가다', '나다', '다다', '라다']:
+            vc.ensure_demand(db, 's1', {**ROWS[0], 'source_id': f'ko:v:{w}', 'text': w, 'spoken': w, 'file': f'ko/word/v-{w}.mp3'})
+    calls = []
+    def down(s, v, seed, out, tmp):
+        calls.append(s)
+        vc.post_engine(url, b'x')
+    try:
+        with pytest.raises(SystemExit):
+            vc.run(db, work, 'test', 0, down)
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert len(calls) == 1   # 第一次 503 就停，不換種子、不碰下一句
+    assert {r[0] for r in db.execute('select state from job')} == {'pending'}
+    assert db.execute('select count(*) from take').fetchone()[0] == 0
+    n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)   # 引擎恢復，正常續跑
+    assert n == 4 and bad == 0
+    assert {r[0] for r in db.execute('select state from job')} == {'review'}
+
+
+@pytest.mark.parametrize('code', [503, 500])
+def test_engine_error_body_read_timeout_stops_worker(tmp_path, monkeypatch, code):
+    """收到 503／500 但錯誤本文讀取逾時：整台停、4 件都退回待錄不標失敗；恢復後全部補完。"""
+    import urllib.error, urllib.request
+    class SlowBody:
+        def read(self, *a): raise TimeoutError('timed out')
+        def close(self): pass
+    reads = []
+    def fake_urlopen(req, timeout=None):
+        reads.append(1)
+        raise urllib.error.HTTPError(req.full_url, code, 'err', {}, SlowBody())
+    monkeypatch.setattr(urllib.request, 'urlopen', fake_urlopen)
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for w in ['가다', '나다', '다다', '라다']:
+            vc.ensure_demand(db, 's1', {**ROWS[0], 'source_id': f'ko:v:{w}', 'text': w, 'spoken': w, 'file': f'ko/word/v-{w}.mp3'})
+    with pytest.raises(SystemExit):
+        vc.run(db, work, 'test', 0, lambda s, v, seed, out, tmp: vc.post_engine('http://engine/v1/tts', b'x'))
+    assert len(reads) == 1
+    assert {r[0] for r in db.execute('select state from job')} == {'pending'}
+    n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)
+    assert n == 4 and bad == 0
+    assert {r[0] for r in db.execute('select state from job')} == {'review'}
