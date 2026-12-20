@@ -8,6 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import voice_catalog as vc
+from kotext import sounds_same
 
 CLI = [sys.executable, str(ROOT / 'tools' / 'voice_catalog.py')]
 ROWS = [
@@ -571,3 +572,50 @@ def test_auto_check_flags_overlong_short_word(tmp_path):
     assert vc.auto_check(ok_mp3, '통.', '통')[0]
     problems = vc.auto_check(long_mp3, '통.', '통')[1]['problems']
     assert any('發聲過長' in p for p in problems)
+
+
+def test_auto_check_flags_edge_pops(tmp_path):
+    """正式聲音前後隔一段安靜又冒出很短的一聲要抓；正常錄音、短停頓後的整個音節不誤判。"""
+    def clip(name, *parts):   # parts: (是否有聲, 秒)
+        f = tmp_path / name
+        inputs = [x for on, d in parts for x in ('-f', 'lavfi', '-i', f'sine=f=300:d={d}:r=24000' if on else f'anullsrc=r=24000:cl=mono:d={d}')]
+        subprocess.run(['ffmpeg', '-v', 'error', *inputs, '-filter_complex', f'concat=n={len(parts)}:v=0:a=1', str(f)], check=True)
+        return vc.edge_pops(vc.decode_pcm(f))
+    voice, pop = (1, 0.4), (1, 0.015)
+    gap = (0, 0.3)
+    assert clip('tail.wav', gap, voice, gap, pop, gap) == ['結尾']
+    assert clip('head.wav', gap, pop, gap, voice, gap) == ['開頭']
+    assert clip('clean.wav', gap, voice, gap) == []
+    assert clip('two.wav', gap, voice, gap, voice, gap) == []
+    assert clip('close.wav', gap, voice, (0, 0.03), pop, gap) == []     # 緊接著的收尾不算
+
+
+def test_auto_check_accepts_homophone_spelling(tmp_path):
+    mp3 = tmp_path / 'w.mp3'
+    vc.synth_fake('닿다', 'buddy-ko-v1', 1, mp3, tmp_path)
+    ok, info = vc.auto_check(mp3, '닿다', '다타')
+    assert ok and info['homophone'] and not info['asr_match']
+    assert not vc.auto_check(mp3, '닿다', '다다')[0]
+
+
+@pytest.mark.parametrize('heard,spoken', [
+    ('싸타', '쌓다'), ('시러', '싫어'), ('다치다', '닫히다'), ('발키다', '밝히다'), ('이써요', '있어요'), ('갑', '값'),
+    ('암문', '앞문'), ('이팍', '입학'), ('대게', '대개'), ('처', '쳐'), ('안에', '아내'), ('세 개', '세계')])
+def test_sounds_same(heard, spoken):
+    assert sounds_same(heard, spoken)
+
+
+@pytest.mark.parametrize('heard,spoken', [
+    ('이다', '있다'), ('아가', '아까'), ('파', '바'), ('솔', '쏠'), ('화나다', '환하다'), ('도연', '도현'), ('마폭으로', '마포구로'),   # 不同音（含只是很接近）
+    ('발다', '밟다'), ('밥다', '밟다'), ('막게', '맑게'), ('안다', '앉다'), ('담다', '닮다'),      # 複合尾音：看詞才知道，留給人
+    ('마섭다', '맛없다'), ('가서치', '값어치'), ('꼬칩', '꽃잎'), ('새견필', '색연필'), ('이따', '있다'),
+    ('오산', '옷 안'),                      # 規則不跨空白
+    ('사이즈', 'L 사이즈'), ('', '밥'), ('D', '늘')])   # 外文、空白留給人看
+def test_sounds_same_keeps_real_differences(heard, spoken):
+    assert not sounds_same(heard, spoken)
+
+
+def test_sounds_same_undecided_word_must_match_exactly():
+    """句子裡有沒把握的詞：那個詞寫法相同就不影響，其他詞仍照規則比。"""
+    assert sounds_same('꽃잎을 밟다가 안에', '꽃잎을 밟다가 아내')
+    assert not sounds_same('꽃잎을 발다가 안에', '꽃잎을 밟다가 아내')
