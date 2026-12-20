@@ -300,6 +300,22 @@ def synth_fake(spoken, voice_id, seed, out_mp3, tmp):
     return spoken
 
 
+class EngineReplyError(RuntimeError):
+    """引擎有回應但這一句沒合成出來（例如模型一開始就結束、沒產生聲音）：只算這一筆失敗，換種子重試。"""
+
+
+def post_engine(url, data):
+    """連不上引擎就整個停（SystemExit）；引擎有回 HTTP 錯誤只算這一句失敗（EngineReplyError），批次繼續。"""
+    import urllib.error, urllib.request
+    req = urllib.request.Request(url, data=data, headers={'content-type': 'application/msgpack'})
+    try:
+        return urllib.request.urlopen(req, timeout=300).read()
+    except urllib.error.HTTPError as e:
+        raise EngineReplyError(f'引擎回 HTTP {e.code}，這句沒合成出聲音')
+    except OSError as e:
+        raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')
+
+
 def synth_real(spoken, voice_id, seed, out_mp3, tmp, voice_dirs):
     import io, urllib.request
     import numpy as np, soundfile as sf, ormsgpack, mlx_whisper
@@ -314,11 +330,7 @@ def synth_real(spoken, voice_id, seed, out_mp3, tmp, voice_dirs):
     payload = {'text': spoken, 'seed': seed, 'format': 'wav', 'normalize': False, 'references': [{'audio': ref, 'text': v['text']}]}
     if v.get('profile') == 'single_chunk':
         payload['single_chunk'] = True
-    req = urllib.request.Request(va.URL, data=ormsgpack.packb(payload), headers={'content-type': 'application/msgpack'})
-    try:
-        body = urllib.request.urlopen(req, timeout=300).read()
-    except OSError as e:
-        raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')
+    body = post_engine(va.URL, ormsgpack.packb(payload))
     a, sr = sf.read(io.BytesIO(body))
     a = a.mean(1) if a.ndim > 1 else a
     a = resample_poly(a, va.SR, sr) if sr != va.SR else a
@@ -382,7 +394,7 @@ def run(db, work, worker, limit, synth, die_after=None, desc=False):
                         db.execute(f"update job set state='pending',lease_token=null,lease_until=null where {held}", (rk, token))
                     raise
                 except Exception as e:
-                    ok, info, heard = False, {'problems': [f'合成或檢查出錯：{type(e).__name__}']}, ''
+                    ok, info, heard = False, {'problems': [str(e) if isinstance(e, EngineReplyError) else f'合成或檢查出錯：{type(e).__name__}']}, ''
                 if die_after is not None and done >= die_after:
                     os._exit(9)   # 測試用：模擬中途被殺
                 if mp3.exists():

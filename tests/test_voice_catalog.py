@@ -382,3 +382,35 @@ def test_old_worker_without_lease_cannot_write(tmp_path):
     with pytest.raises(SystemExit):
         vc.run(db, work, 'w1', 0, boom)
     assert tuple(db.execute('select state,lease_token from job').fetchone()) == ('running', 'newer')
+
+
+def test_engine_http_error_fails_only_that_item(tmp_path):
+    """引擎回 500（模型沒產生聲音）只讓那一句失敗；連不上才整批停。"""
+    import http.server, threading
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers['content-length'])); self.send_response(500); self.end_headers()
+        def log_message(self, *a): pass
+    srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(vc.EngineReplyError):
+            vc.post_engine(f'http://127.0.0.1:{srv.server_port}/v1/tts', b'x')
+    finally:
+        srv.shutdown(); srv.server_close()
+    with pytest.raises(SystemExit):
+        vc.post_engine(f'http://127.0.0.1:{srv.server_port}/v1/tts', b'x')   # 已關：連不上
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for w in ['가다', '나다', '다다']:
+            vc.ensure_demand(db, 's1', {**ROWS[0], 'source_id': f'ko:v:{w}', 'text': w, 'spoken': w, 'file': f'ko/word/v-{w}.mp3'})
+    def synth(s, v, seed, out, tmp):
+        if s == '나다':
+            raise vc.EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
+        return vc.synth_fake(s, v, seed, out, tmp)
+    n, bad = vc.run(db, work, 'test', 0, synth)
+    states = dict(db.execute('select r.spoken, j.state from job j join rendering r using(render_key)').fetchall())
+    assert bad == 0 and n == 3 and states['나다'] == 'failed'
+    assert db.execute("select last_error from job j join rendering r using(render_key) where r.spoken='나다'").fetchone()[0].startswith('引擎回 HTTP 500')
