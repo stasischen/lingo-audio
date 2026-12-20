@@ -123,10 +123,11 @@ def ensure_demand(db, snapshot, d):
     register_voice(db, voice)
     spoken = d['spoken']
     if d['kind'] == 'word' and unicodedata.normalize('NFC', spoken) == unicodedata.normalize('NFC', d['text'].strip()) + '.':
-        # 只針對系統自動加的單音節句號：原文念稿已在庫裡（待錄、已錄或已核准）就沿用，
-        # 不讓新快照把核准成品作廢、也不留下沒人要的舊工作。明確指定的其他念稿一律照送，不改回原文。
+        # 只針對系統自動加的單音節句號：原文念稿已有「人核准」的錄音才沿用，不讓新快照把核准成品作廢。
+        # 沒核准的（待錄、待審、自動檢查沒過、引擎念不出聲）一律改用加句號的念稿——加句號正是為了修它們
+        # （2026-12-20 負責人核准；例：탁 原文每次都沒聲音）。明確指定的其他念稿一律照送，不改回原文。
         plain = render_key(voice, d['text'], d.get('reading', ''), d.get('style', 'teach'))
-        if db.execute('select 1 from rendering where render_key=?', (plain,)).fetchone():
+        if db.execute("select 1 from take where render_key=? and verdict='accepted'", (plain,)).fetchone():
             spoken = d['text']
     rk = render_key(voice, spoken, d.get('reading', ''), d.get('style', 'teach'))
     new = put(db, 'rendering', {'render_key': rk, 'voice_id': voice, 'spoken': unicodedata.normalize('NFC', spoken),

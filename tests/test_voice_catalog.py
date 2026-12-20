@@ -525,6 +525,23 @@ def test_existing_plain_word_keeps_its_rendering_under_new_rule(tmp_path):
     assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '빵.'
 
 
+def test_unapproved_plain_word_switches_to_period(tmp_path):
+    """舊念稿沒有人核准（只錄過、沒過檢查或沒聲音）：新快照改用加句號念稿重錄——加句號就是為了修這些。"""
+    work, db = make_work(tmp_path, accept=False)          # 책 以「책」錄過，待審、未核准
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'spoken': '책.'})
+    assert st == '新增'
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '책.'
+    sent = []
+
+    def synth(spoken, *a):
+        sent.append(spoken)
+        return vc.synth_fake(spoken, *a)
+    vc.run(db, work, 'test', 0, synth)
+    assert sent == ['책.']
+
+
 def test_existing_word_explicit_reading_not_reverted(tmp_path):
     """舊工作已有原文念稿 AI，新快照明確指定念稿 에이아이：照新念稿送引擎，不沿用舊原文。"""
     work = tmp_path / 'work'
