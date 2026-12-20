@@ -289,7 +289,7 @@ def auto_check(path, spoken, heard):
     syl = len(va.SYL.findall(unicodedata.normalize('NFC', spoken)))
     if syl and not 0.06 <= (dur - 0.4) / syl <= 1.5:
         problems.append(f'長度與字數不合（{dur:.2f} 秒 / {syl} 音節）')
-    loud = [k for k, f in enumerate(frames) if f > -30]
+    loud = [k for k, f in enumerate(frames) if f > -40]   # -40：通.、그. 多出的音節較小聲，-30 抓不到
     span = (loud[-1] - loud[0] + 1) * win / rate if loud else 0.0
     if syl and syl <= 4 and span > 0.3 + 0.33 * syl:
         # 短字的實際發聲長度（不含前後補的靜音）：中位數約每音節 0.15–0.3 秒。2026-12-20 負責人聽出單音節變多音節：
