@@ -1,7 +1,7 @@
 """把一個發布版本（voice_catalog release）轉成網站用的「依文字找錄音」包：<代碼>.mp3 ＋ index.json。
 用法：python3 tools/text_pack.py <release 目錄> <輸出目錄>
 代碼＝文字（NFC、去頭尾空白）的 cyrb53，與 lingo-web-lite src/data/voiceClips.ts 的 voiceCode 同一算法。"""
-import json, shutil, sys, unicodedata
+import json, os, shutil, sys, tempfile, unicodedata
 from collections import defaultdict
 from pathlib import Path
 
@@ -32,15 +32,26 @@ def pack(release, out):
         by_text[unicodedata.normalize('NFC', item['text']).strip()][item['sha256']] = item['file']
     # 同一段文字有兩種錄音就不知道該播哪個：不收，網站改用瀏覽器發音
     skipped = sorted(t for t, files in by_text.items() if len(files) > 1)
-    out.mkdir(parents=True)
-    for text, files in by_text.items():
-        if len(files) > 1:
-            continue
-        c = code(text)
-        if codes.setdefault(c, text) != text:
-            raise SystemExit(f'代碼相撞：{text} / {codes[c]}')
-        shutil.copyfile(release / next(iter(files.values())), out / f'{c}.mp3')
-    (out / 'index.json').write_text(json.dumps({'schema': 1, 'release': release.name, 'codes': ' '.join(sorted(codes))}) + '\n')
+    # 先在同層暫存目錄寫完並核對，最後一次改名成正式輸出；中途出錯不留半包，原指令可直接重跑
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f'.{out.name}.', dir=out.parent))
+    try:
+        for text, files in by_text.items():
+            if len(files) > 1:
+                continue
+            c = code(text)
+            if codes.setdefault(c, text) != text:
+                raise SystemExit(f'代碼相撞：{text} / {codes[c]}')
+            shutil.copyfile(release / next(iter(files.values())), tmp / f'{c}.mp3')
+        (tmp / 'index.json').write_text(json.dumps({'schema': 1, 'release': release.name, 'codes': ' '.join(sorted(codes))}) + '\n')
+        if sorted(p.name for p in tmp.iterdir()) != sorted([f'{c}.mp3' for c in codes] + ['index.json']):
+            raise SystemExit('暫存包內容和索引對不上')
+        if out.exists():
+            raise SystemExit(f'{out} 已存在，不覆寫')
+        os.rename(tmp, out)
+    finally:
+        if tmp.exists():
+            shutil.rmtree(tmp)
     print(f'{len(codes)} 段文字；同字多錄音不收 {len(skipped)}：{skipped}')
 
 

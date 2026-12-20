@@ -25,3 +25,19 @@ def test_same_text_with_two_recordings_is_left_out(tmp_path):
     assert (tmp_path / 'out' / f'{tp.code("가")}.mp3').read_text() == 'a'
     with pytest.raises(SystemExit):
         tp.pack(rel, tmp_path / 'out')
+
+
+def test_missing_source_leaves_nothing_and_rerun_works(tmp_path):
+    rel = tmp_path / 'r1'
+    rel.mkdir()
+    (rel / 'a.mp3').write_text('a')
+    (rel / 'index.json').write_text(json.dumps({'items': [
+        {'text': '가', 'sha256': 'a', 'file': 'a.mp3'}, {'text': '나', 'sha256': 'b', 'file': 'b.mp3'}]}))
+    out = tmp_path / 'out'
+    with pytest.raises(FileNotFoundError):
+        tp.pack(rel, out)
+    assert not out.exists() and list(tmp_path.iterdir()) == [rel]
+    (rel / 'b.mp3').write_text('b')
+    tp.pack(rel, out)
+    assert sorted(p.name for p in out.iterdir()) == sorted([f'{tp.code("가")}.mp3', f'{tp.code("나")}.mp3', 'index.json'])
+    assert len(list(tmp_path.iterdir())) == 2
