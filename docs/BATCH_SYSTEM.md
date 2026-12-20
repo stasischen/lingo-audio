@@ -20,7 +20,7 @@
 job 記狀態（pending→running→review→accepted／failed）、機器、重試次數、錯誤。`run` 開始時把上次中斷的 running 退回 pending，再依序做；成品先寫檔再入庫，已入庫的錄音不會重做。連續 3 筆同一原因失敗就停（不盲試）。`run --synth fake` 只空跑流程，假錄音不能核准、不能發布。
 
 ## 3. 審聽與退修
-自動檢查：解碼、靜音、截尾、爆音、音量（−16 LUFS±3、峰值）、字數與長度、轉錄比對朗讀稿。沒過的錄音存成 rejected 並記原因，自動重試最多 3 次，仍不過標 failed。自動全過只進 review，**要人工核准**：
+自動檢查：解碼、靜音、截尾、爆音（削波，以及開頭或結尾隔一段安靜後冒出的短促一聲）、音量（−16 LUFS±3、峰值）、字數與長度、轉錄比對朗讀稿。轉錄字不同但照標準發音必定同音（例：쌓다→싸타）算相符，`checks.homophone` 記 true；平音／緊音／送氣音不同、含外文或數字的不套用，仍算沒過。沒過的錄音存成 rejected 並記原因，自動重試最多 3 次，仍不過標 failed。自動全過只進 review，**要人工核准**：
 - `list --state review` 看待聽清單（含轉錄結果）
 - `mark <render_key 前綴> --take N --accept|--reject --by 人 --reason 理由 [--redo]`
 - `rerecord <render_key 前綴> --reason 理由`：另存新檔（take_no 遞增），舊錄音和已發布版本不動；新錄音核准前，新版本仍用舊的已核准檔。

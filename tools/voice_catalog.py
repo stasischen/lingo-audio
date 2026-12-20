@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import voice_audio as va
-from kotext import same
+from kotext import same, sounds_same
 
 PROFILE = 'loudnorm-16-mp3-24k-64k'
 TRIES = 3          # 每次 run 內，同一筆自動檢查沒過的重試次數
@@ -267,8 +267,24 @@ def rms_db(samples):
     return 10 * __import__('math').log10(e / 32768 ** 2) if e else -120.0
 
 
+def edge_pops(pcm, rate=24000):
+    """頭尾的瞬間爆音：正式聲音前後隔了 60 毫秒以上的安靜，又冒出 50 毫秒以內的一聲。回傳 ['開頭'|'結尾', …]。
+    2026-12-20 負責人聽出「最後有瞬間爆音」，整體音量與削波檢查都抓不到。"""
+    hop = rate // 200      # 5 毫秒一格
+    on = [k for k in range(len(pcm) // hop) if max(map(abs, pcm[k * hop:(k + 1) * hop])) > 655]   # 655 ≈ 滿刻度的 2%
+    runs = []
+    for k in on:
+        if runs and k - runs[-1][1] <= 12:
+            runs[-1][1] = k
+        else:
+            runs.append([k, k])
+    if len(runs) < 2:
+        return []
+    return [name for name, (s, e) in (('開頭', runs[0]), ('結尾', runs[-1])) if e - s + 1 <= 10]
+
+
 def auto_check(path, spoken, heard):
-    """解碼、靜音、截尾、爆音、音量、字數異常、轉錄比對。回傳 (是否全過, 結果)。"""
+    """解碼、靜音、截尾、爆音（削波與頭尾瞬間）、音量、字數異常、轉錄比對（同音異字算相符）。回傳 (是否全過, 結果)。"""
     pcm = decode_pcm(path)
     if pcm is None:
         return False, {'problems': ['解碼失敗']}
@@ -283,6 +299,7 @@ def auto_check(path, spoken, heard):
         problems.append('截尾（結尾仍有聲音）')
     if sum(1 for x in pcm if abs(x) >= 32767) > 3:
         problems.append('爆音')
+    problems += [f'{side}有瞬間爆音' for side in edge_pops(pcm, rate)]
     i, tp = loudness(path)
     if abs(i - va.LUFS) > LUFS_TOL or tp > MAX_PEAK:
         problems.append(f'音量異常（{i:.1f} LUFS，峰值 {tp:.1f}）')
@@ -296,10 +313,11 @@ def auto_check(path, spoken, heard):
         # 통.、그.、빛. 發聲約 1 秒（同類中位數 0.31 秒），舊的「總長／字數」門檻 1.5 秒/音節抓不到。
         problems.append(f'發聲過長（{span:.2f} 秒 / {syl} 音節，可能多念了音節）')
     match = same(heard, spoken)
-    if not match:
+    homophone = not match and sounds_same(heard, spoken)   # 字不同但必定同音：照過，另記一欄給審聽的人看
+    if not match and not homophone:
         problems.append('轉錄與朗讀稿不符')
     return not problems, {'duration': round(dur, 3), 'lufs': round(i, 2), 'peak': round(tp, 2), 'voiced': round(sum(voiced) / len(voiced), 2), 'span': round(span, 3),
-                          'asr_match': match, 'problems': problems}
+                          'asr_match': match, 'homophone': homophone, 'problems': problems}
 
 
 # ---- 合成（real 走甲機；fake 只用來空跑流程）----
