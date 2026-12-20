@@ -561,3 +561,13 @@ def test_existing_word_explicit_reading_not_reverted(tmp_path):
         return vc.synth_fake(spoken, *a)
     vc.run(db, work, 'test', 0, synth)
     assert '에이아이' in sent
+
+
+def test_auto_check_flags_overlong_short_word(tmp_path):
+    """單音節字發聲約 1 秒（多念了音節）要抓出來；正常長度不誤判。"""
+    ok_mp3, long_mp3 = tmp_path / 'ok.mp3', tmp_path / 'long.mp3'
+    vc.synth_fake('통', 'buddy-ko-v1', 1, ok_mp3, tmp_path)
+    vc.synth_fake('가나다라', 'buddy-ko-v1', 1, long_mp3, tmp_path)     # 1.3 秒的聲音
+    assert vc.auto_check(ok_mp3, '통.', '통')[0]
+    problems = vc.auto_check(long_mp3, '통.', '통')[1]['problems']
+    assert any('發聲過長' in p for p in problems)

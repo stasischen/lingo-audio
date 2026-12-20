@@ -289,10 +289,16 @@ def auto_check(path, spoken, heard):
     syl = len(va.SYL.findall(unicodedata.normalize('NFC', spoken)))
     if syl and not 0.06 <= (dur - 0.4) / syl <= 1.5:
         problems.append(f'長度與字數不合（{dur:.2f} 秒 / {syl} 音節）')
+    loud = [k for k, f in enumerate(frames) if f > -30]
+    span = (loud[-1] - loud[0] + 1) * win / rate if loud else 0.0
+    if syl and syl <= 4 and span > 0.3 + 0.33 * syl:
+        # 短字的實際發聲長度（不含前後補的靜音）：中位數約每音節 0.15–0.3 秒。2026-12-20 負責人聽出單音節變多音節：
+        # 통.、그.、빛. 發聲約 1 秒（同類中位數 0.31 秒），舊的「總長／字數」門檻 1.5 秒/音節抓不到。
+        problems.append(f'發聲過長（{span:.2f} 秒 / {syl} 音節，可能多念了音節）')
     match = same(heard, spoken)
     if not match:
         problems.append('轉錄與朗讀稿不符')
-    return not problems, {'duration': round(dur, 3), 'lufs': round(i, 2), 'peak': round(tp, 2), 'voiced': round(sum(voiced) / len(voiced), 2),
+    return not problems, {'duration': round(dur, 3), 'lufs': round(i, 2), 'peak': round(tp, 2), 'voiced': round(sum(voiced) / len(voiced), 2), 'span': round(span, 3),
                           'asr_match': match, 'problems': problems}
 
 
