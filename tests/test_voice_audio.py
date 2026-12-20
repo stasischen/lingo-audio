@@ -123,3 +123,54 @@ def test_single_syllable_word_gets_period():
     assert v.word_spoken(' 뱀 ') == '뱀.'
     assert v.word_spoken('가방') == '가방'
     assert v.word_spoken('-님') == '-님'
+
+
+def single_syllable_lesson(tmp_path):
+    """一課：一句（含單音節字 탁 和雙音節字 가방），內容庫與匯出一致。"""
+    lessons = tmp_path / 'lessons'
+    lessons.mkdir(parents=True)
+    sid = 'ex.ko.s.ko-a1-l001.000001'
+    atoms = [{'id': 'ko:n:탁'}, {'id': 'ko:n:가방'}]
+    (lessons / 'ko-a1-l001.json').write_text(json.dumps({
+        'blocks': [{'block_type': 'teaching', 'examples': [sid]}],
+        'sentences': {sid: {'surface': '탁 가방.', 'atoms': atoms}}}, ensure_ascii=False))
+    (tmp_path / 'dictionary.json').write_text(json.dumps({'entries': [
+        {'atomId': 'ko:n:탁', 'lemma': '탁'}, {'atomId': 'ko:n:가방', 'lemma': '가방'}]}, ensure_ascii=False))
+    (tmp_path / 'lesson.json').write_text('{"blocks":[]}')
+    (tmp_path / 'sentences.json').write_text(json.dumps(
+        {'index': {'shared_bank': {'sentences': [{'id': sid, 'surface': '탁 가방.'}]}}}, ensure_ascii=False))
+    return tmp_path
+
+
+def test_plan_single_syllable_word_spoken_has_period_text_and_file_unchanged(tmp_path):
+    sents, words = v.plan(single_syllable_lesson(tmp_path), 'ko', 'ko-a1-l001')
+    w = {i['id']: i for i in words}
+    assert w['ko:n:탁']['text'] == '탁' and w['ko:n:탁']['spoken'] == '탁.'
+    assert w['ko:n:탁']['file'] == v.word_file('ko', 'ko:n:탁', '탁', w['ko:n:탁']['voice'])
+    assert w['ko:n:가방']['spoken'] == '가방'
+    assert all(s['spoken'] == s['text'] == '탁 가방.' for s in sents)
+
+
+def test_make_sends_spoken_with_period_to_engine(tmp_path, monkeypatch):
+    """課程錄音入口：送進引擎的是念稿（탁.），不是畫面原文。"""
+    import types
+    content = single_syllable_lesson(tmp_path / 'c')
+    sent = []
+
+    class Stop(Exception):
+        pass
+
+    def packb(payload):
+        sent.append(payload['text'])
+        raise Stop
+    fakes = {'numpy': types.ModuleType('numpy'), 'soundfile': types.ModuleType('soundfile'),
+             'mlx_whisper': types.ModuleType('mlx_whisper'), 'ormsgpack': types.SimpleNamespace(packb=packb),
+             'scipy': types.ModuleType('scipy'), 'scipy.signal': types.SimpleNamespace(resample_poly=None)}
+    for name, mod in fakes.items():
+        monkeypatch.setitem(sys.modules, name, mod)
+    voices = tmp_path / 'voices'
+    voices.mkdir()
+    (voices / 'sora-long.wav').write_bytes(b'ref')
+    with pytest.raises(Stop):
+        v.make(content, 'ko', 'ko-a1-l001', voices, tmp_path, only=['ko:n:탁'])
+    assert sent == ['탁.']

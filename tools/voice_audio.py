@@ -83,7 +83,7 @@ def check_source(content, lesson, core):
 
 
 def plan(content, lang, lesson):
-    """回傳 (句子項目, 單字項目)。每項：id、text、voice、file、role(句子才有)。"""
+    """回傳 (句子項目, 單字項目)。每項：id、text（畫面與檔名用）、spoken（送引擎的念稿）、voice、file、role(句子才有)。"""
     d = load_lesson(content, lesson)
     voice_config = json.loads((ROOT / 'voices.json').read_text())
     voice_ids = voice_config.get('roles', {})
@@ -109,7 +109,7 @@ def plan(content, lang, lesson):
             voice = voice_ids.get(role, role)
             if voice not in voice_config['voices']:
                 raise SystemExit(f'角色缺少課程影片的聲音設定：{role}')
-            sents.append({'id': sid, 'text': t, 'voice': voice, 'role': role,
+            sents.append({'id': sid, 'text': t, 'spoken': t, 'voice': voice, 'role': role,
                           'file': sentence_file(lang, lesson, sid, t, voice)})
     dic = {e['atomId']: e for e in json.loads((Path(content) / 'dictionary.json').read_text())['entries']}
     words = {}
@@ -123,7 +123,7 @@ def plan(content, lang, lesson):
                     if entry is None and link != 'named_entity':
                         raise SystemExit(f'字典缺少課內詞條：{part}')
                     voice = voice_ids.get('narrator', 'narrator')
-                    words[part] = {'id': part, 'text': text, 'voice': voice,
+                    words[part] = {'id': part, 'text': text, 'spoken': word_spoken(text), 'voice': voice,
                                    'file': word_file(lang, part, text, voice)}
     return sents, sorted(words.values(), key=lambda w: w['id'])
 
@@ -249,7 +249,7 @@ def make(content, lang, lesson, voice_dir, tmp, limit=0, seed=100, only=None):
         t0 = time.time()
         ok, heard = False, ''
         for t in range(TRIES):
-            body = ormsgpack.packb({'text': it['text'], 'references': [{'audio': ref, 'text': v['text']}],
+            body = ormsgpack.packb({'text': it['spoken'], 'references': [{'audio': ref, 'text': v['text']}],
                                     'format': 'wav', 'seed': seed + t, 'normalize': False})
             req = urllib.request.Request(URL, data=body, headers={'content-type': 'application/msgpack'})
             a, sr = sf.read(io.BytesIO(urllib.request.urlopen(req, timeout=600).read()))

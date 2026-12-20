@@ -480,3 +480,46 @@ def test_engine_error_body_read_timeout_stops_worker(tmp_path, monkeypatch, code
     n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)
     assert n == 4 and bad == 0
     assert {r[0] for r in db.execute('select state from job')} == {'review'}
+
+
+def test_lesson_manifest_single_syllable_period_reaches_engine(tmp_path):
+    """一般批次入口：lesson_manifest → 需求 → 錄音工作 → 引擎，單音節字念稿含句號；原文、檔名、句子不變。"""
+    from test_voice_audio import single_syllable_lesson
+    content = single_syllable_lesson(tmp_path / 'c')
+    rows = list(vc.lesson_manifest(content, content, 'ko', 'ko-a1-l001'))
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for r in rows:
+            vc.ensure_demand(db, 's1', r)
+    d = {r['source_id']: r for r in db.execute('select d.source_id,d.text,d.file,r.spoken from demand d join rendering r using(render_key)')}
+    word = next(r for r in rows if r['source_id'] == 'ko:n:탁')
+    assert (d['ko:n:탁']['text'], d['ko:n:탁']['spoken'], d['ko:n:탁']['file']) == ('탁', '탁.', word['file'])
+    assert d['ko:n:가방']['spoken'] == '가방'
+    sid = 'ex.ko.s.ko-a1-l001.000001'
+    assert d[sid]['text'] == d[sid]['spoken'] == '탁 가방.'
+    sent = []
+
+    def synth(spoken, *a):
+        sent.append(spoken)
+        return vc.synth_fake(spoken, *a)
+    vc.run(db, work, 'test', 0, synth)
+    assert sorted(sent) == sorted(['탁.', '가방', '탁 가방.'])
+
+
+def test_existing_plain_word_keeps_its_rendering_under_new_rule(tmp_path):
+    """規則上線前已錄（含已核准）的單音節字：新快照沿用原念稿與核准錄音，不重錄、不作廢。"""
+    work, db = make_work(tmp_path)                       # ROWS 的 책 以舊念稿「책」錄好並核准
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'spoken': '책.'})
+    assert st == '重用'
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '책'
+    assert vc.run(db, work, 'test', 0, vc.synth_fake) == (0, 0)
+    # 全新的單音節字照新規則
+    with db:
+        db.execute('begin')
+        rk, st = vc.ensure_demand(db, 's2', {**ROWS[1], 'source_id': 'ko:n:빵', 'text': '빵', 'spoken': '빵.'})
+    assert st == '新增'
+    assert db.execute('select spoken from rendering where render_key=?', (rk,)).fetchone()[0] == '빵.'

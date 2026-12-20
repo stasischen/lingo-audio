@@ -121,8 +121,15 @@ def ensure_demand(db, snapshot, d):
         return None, '例外'
     voice = voice_for(d['role'])
     register_voice(db, voice)
-    rk = render_key(voice, d['spoken'], d.get('reading', ''), d.get('style', 'teach'))
-    new = put(db, 'rendering', {'render_key': rk, 'voice_id': voice, 'spoken': unicodedata.normalize('NFC', d['spoken']),
+    spoken = d['spoken']
+    if d['kind'] == 'word' and spoken != d['text']:
+        # 念稿規則改過（如單音節加句號）只套用到新字：原文念稿已在庫裡（待錄、已錄或已核准）就沿用，
+        # 不讓新快照把核准成品作廢、也不留下沒人要的舊工作。既有項目要改念稿得另走明確的更新流程。
+        plain = render_key(voice, d['text'], d.get('reading', ''), d.get('style', 'teach'))
+        if db.execute('select 1 from rendering where render_key=?', (plain,)).fetchone():
+            spoken = d['text']
+    rk = render_key(voice, spoken, d.get('reading', ''), d.get('style', 'teach'))
+    new = put(db, 'rendering', {'render_key': rk, 'voice_id': voice, 'spoken': unicodedata.normalize('NFC', spoken),
                                 'reading': d.get('reading', ''), 'style': d.get('style', 'teach'), 'recipe_sha': recipe(voice)})
     put(db, 'demand', {**base, 'render_key': rk, 'exception': None}, ['render_key', 'source_sha', 'file'])
     if new:
@@ -607,10 +614,10 @@ def lesson_manifest(content, core, lang, lesson):
     sents, words = va.plan(content, lang, lesson)
     for s in sents:
         yield {'kind': 'sentence', 'source_ns': f'lesson:{lesson}', 'source_id': s['id'], 'role': s['role'], 'text': s['text'],
-               'spoken': s['text'], 'file': s['file']}
+               'spoken': s['spoken'], 'file': s['file']}
     for w in words:
         yield {'kind': 'word', 'source_ns': 'dictionary', 'source_id': w['id'], 'role': 'narrator', 'text': w['text'],
-               'spoken': w['text'], 'file': w['file']}
+               'spoken': w['spoken'], 'file': w['file']}
 
 
 def status(db):
