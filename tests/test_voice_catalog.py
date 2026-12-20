@@ -599,7 +599,7 @@ def test_auto_check_accepts_homophone_spelling(tmp_path):
 
 
 @pytest.mark.parametrize('heard,spoken', [
-    ('싸타', '쌓다'), ('시러', '싫어'), ('다치다', '닫히다'), ('가치', '같이'), ('이따', '있다'),
+    ('싸타', '쌓다'), ('시러', '싫어'), ('다치다', '닫히다'), ('발키다', '밝히다'), ('이써요', '있어요'), ('갑', '값'),
     ('암문', '앞문'), ('이팍', '입학'), ('대게', '대개'), ('처', '쳐'), ('안에', '아내'), ('세 개', '세계')])
 def test_sounds_same(heard, spoken):
     assert sounds_same(heard, spoken)
@@ -607,7 +607,15 @@ def test_sounds_same(heard, spoken):
 
 @pytest.mark.parametrize('heard,spoken', [
     ('이다', '있다'), ('아가', '아까'), ('파', '바'), ('솔', '쏠'), ('화나다', '환하다'), ('도연', '도현'), ('마폭으로', '마포구로'),   # 不同音（含只是很接近）
+    ('발다', '밟다'), ('밥다', '밟다'), ('막게', '맑게'), ('안다', '앉다'), ('담다', '닮다'),      # 複合尾音：看詞才知道，留給人
+    ('마섭다', '맛없다'), ('가서치', '값어치'), ('꼬칩', '꽃잎'), ('새견필', '색연필'), ('이따', '있다'),
     ('오산', '옷 안'),                      # 規則不跨空白
     ('사이즈', 'L 사이즈'), ('', '밥'), ('D', '늘')])   # 外文、空白留給人看
 def test_sounds_same_keeps_real_differences(heard, spoken):
     assert not sounds_same(heard, spoken)
+
+
+def test_sounds_same_undecided_word_must_match_exactly():
+    """句子裡有沒把握的詞：那個詞寫法相同就不影響，其他詞仍照規則比。"""
+    assert sounds_same('꽃잎을 밟다가 안에', '꽃잎을 밟다가 아내')
+    assert not sounds_same('꽃잎을 발다가 안에', '꽃잎을 밟다가 아내')
