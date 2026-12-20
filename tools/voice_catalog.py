@@ -317,9 +317,14 @@ def post_engine(url, data):
     try:
         return urllib.request.urlopen(req, timeout=300).read()
     except urllib.error.HTTPError as e:
-        detail = e.read(2000).decode('utf-8', 'replace')
-        if e.code == 500 and NO_AUDIO in detail:
-            raise EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
+        detail = ''
+        if e.code == 500:   # 只有 500 要看本文判斷；其他錯誤不等本文直接停
+            try:
+                detail = e.read(2000).decode('utf-8', 'replace')
+            except OSError as read_err:   # 本文讀不到（逾時等）：無法確認是這句的問題，整台停
+                raise SystemExit(f'合成引擎回 HTTP 500 但讀不到錯誤內容，本台停止，手上這筆退回待錄：{read_err}')
+            if NO_AUDIO in detail:
+                raise EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
         raise SystemExit(f'合成引擎暫時不能用（HTTP {e.code}），本台停止，手上這筆退回待錄：{detail[:200]}')
     except OSError as e:
         raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')

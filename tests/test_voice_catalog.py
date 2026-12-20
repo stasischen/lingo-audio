@@ -453,3 +453,30 @@ def test_engine_503_stops_worker_and_resume_recovers(tmp_path):
     n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)   # 引擎恢復，正常續跑
     assert n == 4 and bad == 0
     assert {r[0] for r in db.execute('select state from job')} == {'review'}
+
+
+@pytest.mark.parametrize('code', [503, 500])
+def test_engine_error_body_read_timeout_stops_worker(tmp_path, monkeypatch, code):
+    """收到 503／500 但錯誤本文讀取逾時：整台停、4 件都退回待錄不標失敗；恢復後全部補完。"""
+    import urllib.error, urllib.request
+    class SlowBody:
+        def read(self, *a): raise TimeoutError('timed out')
+        def close(self): pass
+    reads = []
+    def fake_urlopen(req, timeout=None):
+        reads.append(1)
+        raise urllib.error.HTTPError(req.full_url, code, 'err', {}, SlowBody())
+    monkeypatch.setattr(urllib.request, 'urlopen', fake_urlopen)
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for w in ['가다', '나다', '다다', '라다']:
+            vc.ensure_demand(db, 's1', {**ROWS[0], 'source_id': f'ko:v:{w}', 'text': w, 'spoken': w, 'file': f'ko/word/v-{w}.mp3'})
+    with pytest.raises(SystemExit):
+        vc.run(db, work, 'test', 0, lambda s, v, seed, out, tmp: vc.post_engine('http://engine/v1/tts', b'x'))
+    assert len(reads) == 1
+    assert {r[0] for r in db.execute('select state from job')} == {'pending'}
+    n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)
+    assert n == 4 and bad == 0
+    assert {r[0] for r in db.execute('select state from job')} == {'review'}
