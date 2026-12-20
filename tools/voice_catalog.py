@@ -305,13 +305,16 @@ class EngineReplyError(RuntimeError):
 
 
 def post_engine(url, data):
-    """連不上引擎就整個停（SystemExit）；引擎有回 HTTP 錯誤只算這一句失敗（EngineReplyError），批次繼續。"""
+    """只有 HTTP 500（模型對這句一開始就結束、沒產生聲音）算這一句失敗（EngineReplyError），換種子重試、批次繼續；
+    連不上或其他 HTTP 錯誤（503 服務不可用等）都視為引擎不能用，整台停（SystemExit），手上這筆由 run() 退回待錄。"""
     import urllib.error, urllib.request
     req = urllib.request.Request(url, data=data, headers={'content-type': 'application/msgpack'})
     try:
         return urllib.request.urlopen(req, timeout=300).read()
     except urllib.error.HTTPError as e:
-        raise EngineReplyError(f'引擎回 HTTP {e.code}，這句沒合成出聲音')
+        if e.code == 500:
+            raise EngineReplyError('引擎回 HTTP 500，這句沒合成出聲音')
+        raise SystemExit(f'合成引擎暫時不能用（HTTP {e.code}），本台停止，手上這筆退回待錄')
     except OSError as e:
         raise SystemExit(f'合成引擎連不上（先 drama3-up，D3_LEASE 登記）：{e}')
 

@@ -414,3 +414,36 @@ def test_engine_http_error_fails_only_that_item(tmp_path):
     states = dict(db.execute('select r.spoken, j.state from job j join rendering r using(render_key)').fetchall())
     assert bad == 0 and n == 3 and states['나다'] == 'failed'
     assert db.execute("select last_error from job j join rendering r using(render_key) where r.spoken='나다'").fetchone()[0].startswith('引擎回 HTTP 500')
+
+
+def test_engine_503_stops_worker_and_resume_recovers(tmp_path):
+    """引擎回 503（服務不可用）：整台停、手上這筆退回待錄、不標失敗；引擎恢復後正常續跑全部完成。"""
+    import http.server, threading
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers['content-length'])); self.send_response(503); self.end_headers()
+        def log_message(self, *a): pass
+    srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{srv.server_port}/v1/tts'
+    work = tmp_path / 'work'
+    db = vc.connect(work)
+    with db:
+        db.execute('begin')
+        for w in ['가다', '나다', '다다', '라다']:
+            vc.ensure_demand(db, 's1', {**ROWS[0], 'source_id': f'ko:v:{w}', 'text': w, 'spoken': w, 'file': f'ko/word/v-{w}.mp3'})
+    calls = []
+    def down(s, v, seed, out, tmp):
+        calls.append(s)
+        vc.post_engine(url, b'x')
+    try:
+        with pytest.raises(SystemExit):
+            vc.run(db, work, 'test', 0, down)
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert len(calls) == 1   # 第一次 503 就停，不換種子、不碰下一句
+    assert {r[0] for r in db.execute('select state from job')} == {'pending'}
+    assert db.execute('select count(*) from take').fetchone()[0] == 0
+    n, bad = vc.run(db, work, 'test', 0, vc.synth_fake)   # 引擎恢復，正常續跑
+    assert n == 4 and bad == 0
+    assert {r[0] for r in db.execute('select state from job')} == {'review'}
