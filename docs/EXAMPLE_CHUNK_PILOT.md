@@ -18,4 +18,4 @@
 
 ## 網站索引
 
-網站從錄音包 `ko/buddy/v1/example-chunks.json` 讀取 schema 1。單句包括 `id`、`text`、`clip`、`sha256`、`chunks`。`chunks` 按原句塊順序儲存 `text`、`startMs`、`endMs`、`status`。網站只播 `approved` 的句塊，在播放前再次驗證錄音內容雜湊。機器檢查的 JSON 留本機，等聽感確認及明示擴大授權後才提供核准資料。
+網站從錄音包 `ko/buddy/v1/example-chunks.json` 讀取 schema 1。單句包括 `id`、`text`、`clip`、`sha256`、`chunks`。`chunks` 按原句塊順序儲存 `text`、`startChar`、`endChar`（原句 UTF-16 起訖）、`startMs`、`endMs`、`status`。網站只播 `approved` 的句塊，在播放前再次驗證錄音內容雜湊。機器檢查的 JSON 留本機，等聽感確認及明示擴大授權後才提供核准資料。

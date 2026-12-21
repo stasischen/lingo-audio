@@ -45,3 +45,10 @@ def test_changed_recording_cannot_inherit_pass(tmp_path):
     assert len(calls[0]) == 800 and calls[0][0] == 100 / 32768
     assert data['examples'][0]['chunks'][0]['status'] == 'machine-pass'
     assert data['examples'][0]['chunks'][1]['status'] == 'unaligned'
+
+
+def test_source_positions_distinguish_repeated_words_and_utf16():
+    from example_chunk_pilot import source_spans
+    assert source_spans('😀가가 가', ['가가', '가']) == [
+        {'startChar': 2, 'endChar': 4}, {'startChar': 5, 'endChar': 6},
+    ]

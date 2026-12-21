@@ -15,6 +15,18 @@ def core(text):
     return ''.join(re.findall('[가-힣]', text))
 
 
+def source_spans(sentence, chunks):
+    """Offsets match JavaScript UTF-16 string positions."""
+    cursor = 0
+    spans = []
+    for chunk in chunks:
+        at = sentence.index(chunk, cursor)
+        cursor = at + len(chunk)
+        spans.append({'startChar': len(sentence[:at].encode('utf-16-le')) // 2,
+                      'endChar': len(sentence[:cursor].encode('utf-16-le')) // 2})
+    return spans
+
+
 def read_verified_audio(path, expected_sha):
     """Hash and decode the same bytes, even if the original file is replaced."""
     import numpy as np
@@ -55,15 +67,19 @@ def main():
             continue
         if any(not core(chunk) or re.search('[A-Za-z0-9]', chunk) for chunk in chunks) or core(''.join(chunks)) != core(row['surface']):
             continue
+        try:
+            spans = source_spans(row['surface'], chunks)
+        except ValueError:
+            continue
         path = args.voice_dir / (code(row['surface']) + '.mp3')
         if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == item['sha256']:
-            eligible.append((row, item, chunks, path))
+            eligible.append((row, item, chunks, path, spans))
     eligible.sort(key=lambda entry: (len(core(entry[0]['surface'])), entry[0]['id']))
     selected = [eligible[round(i * (len(eligible) - 1) / 29)] for i in range(30)]
     model, metadata = load_align_model('ko', 'cpu', model_name=str(args.model), model_cache_only=True)
     model.eval()
     results = []
-    for row, item, chunks, path in selected:
+    for row, item, chunks, path, spans in selected:
         audio = read_verified_audio(path, item['sha256'])
         duration = len(audio) / 16000
         # Keep original chunk boundaries. Spaces are used solely by the aligner.
@@ -82,6 +98,8 @@ def main():
                 ranges.append({'text': chunk, 'startMs': round(start*1000), 'endMs': round(end*1000), 'score': word.get('score'), 'status': 'candidate'})
         else:
             ranges = [{'text': chunk, 'status': 'unaligned'} for chunk in chunks]
+        for chunk, span in zip(ranges, spans):
+            chunk.update(span)
         results.append({'id': row['id'], 'text': row['surface'], 'clip': path.name, 'sha256': item['sha256'], 'durationMs': round(duration*1000), 'chunks': ranges})
         print(row['id'], row['surface'], sum(r['status']=='candidate' for r in ranges), '/', len(chunks), flush=True)
     args.output.write_text(json.dumps({'schema': 1, 'release': args.release.name, 'seconds': round(time.monotonic()-started, 2), 'examples': results}, ensure_ascii=False, indent=2) + '\n')
