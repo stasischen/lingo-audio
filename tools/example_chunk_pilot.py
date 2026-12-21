@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -11,6 +13,24 @@ from text_pack import code
 
 def core(text):
     return ''.join(re.findall('[가-힣]', text))
+
+
+def read_verified_audio(path, expected_sha):
+    """Hash and decode the same bytes, even if the original file is replaced."""
+    import numpy as np
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_sha:
+        raise ValueError(f'recording changed: {path.name}')
+    # A seekable copy preserves MP3 gapless decoding, including the original end trim.
+    with tempfile.NamedTemporaryFile(suffix=path.suffix) as recording:
+        recording.write(raw)
+        recording.flush()
+        decoded = subprocess.run(
+            ['ffmpeg', '-nostdin', '-threads', '0', '-v', 'error', '-i', recording.name,
+             '-f', 's16le', '-ac', '1', '-acodec', 'pcm_s16le', '-ar', '16000', '-'],
+            capture_output=True, check=True,
+        ).stdout
+    return np.frombuffer(decoded, np.int16).astype(np.float32) / 32768.0
 
 
 def main():
@@ -22,7 +42,6 @@ def main():
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     import torch
-    import whisperx
     from whisperx.alignment import align, load_align_model
     torch.set_num_threads(4)
     started = time.monotonic()
@@ -45,7 +64,7 @@ def main():
     model.eval()
     results = []
     for row, item, chunks, path in selected:
-        audio = whisperx.load_audio(str(path))
+        audio = read_verified_audio(path, item['sha256'])
         duration = len(audio) / 16000
         # Keep original chunk boundaries. Spaces are used solely by the aligner.
         result = align([{'start': 0, 'end': duration, 'text': ' '.join(core(chunk) for chunk in chunks)}], model, metadata, audio, 'cpu', return_char_alignments=True)

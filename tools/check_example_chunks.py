@@ -4,9 +4,7 @@ import json
 import re
 import time
 from pathlib import Path
-from faster_whisper import WhisperModel
-from whisperx import load_audio
-from example_chunk_pilot import core
+from example_chunk_pilot import core, read_verified_audio
 
 
 def main():
@@ -18,9 +16,16 @@ def main():
     args = parser.parse_args()
     data = json.loads(args.input.read_text())
     started = time.monotonic()
+    from faster_whisper import WhisperModel
     model = WhisperModel(str(args.model), device='cpu', compute_type='int8', cpu_threads=6, local_files_only=True)
+    check(data, args.voice_dir, model)
+    data['checkSeconds'] = round(time.monotonic()-started, 2)
+    args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+
+
+def check(data, voice_dir, model):
     for row in data['examples']:
-        audio = load_audio(str(args.voice_dir / row['clip']))
+        audio = read_verified_audio(voice_dir / row['clip'], row['sha256'])
         for chunk in row['chunks']:
             if chunk['status'] != 'candidate':
                 continue
@@ -30,8 +35,6 @@ def main():
             chunk['heard'] = heard
             chunk['status'] = 'machine-pass' if re.sub(r'[\W_]', '', heard) == core(chunk['text']) else 'rejected'
             print(row['id'], chunk['text'], repr(heard), chunk['status'], flush=True)
-    data['checkSeconds'] = round(time.monotonic()-started, 2)
-    args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
 
 
 if __name__ == '__main__':
