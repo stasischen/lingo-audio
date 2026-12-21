@@ -30,7 +30,7 @@ const chunks=data.examples.flatMap(row=>row.chunks);
 document.querySelector('#stats').textContent=`${data.examples.length} 句，${chunks.filter(c=>c.status==='machine-pass').length} / ${chunks.length} 句塊通過機器檢查`;
 let current;
 async function play(row,chunk,button){
- if(current){const old=current; current=null; old.button.classList.remove('playing'); await old.context.close().catch(()=>{});}
+ if(current){const old=current; current=null; old.button.classList.remove('playing'); void old.context.close().catch(()=>{});}
  const context=new AudioContext(); const token={context,button}; current=token;
  button.classList.add('playing');
  try{await context.resume(); const bytes=Uint8Array.from(atob(row.mp3),c=>c.charCodeAt(0));
