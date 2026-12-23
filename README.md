@@ -1,5 +1,7 @@
 # lingo-audio
 
+新對話先讀 [docs/REPO_MAP.md](docs/REPO_MAP.md)。
+
 Lingourmet 的音檔由 [GitHub Pages](https://stasischen.github.io/lingo-audio/) 提供。
 
 - 單字主題音檔在 `ko/word_themes/<主題>/`，每個主題的 `audio.json` 記錄完整網址。
