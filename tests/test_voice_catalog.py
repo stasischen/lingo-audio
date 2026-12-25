@@ -633,6 +633,17 @@ def test_rights_are_kept_per_voice_and_an_old_catalog_follows(tmp_path):
         db.execute("update voice set rights_ref='local trial; release rights pending'")
         vc.register_voice(db, 'buddy-ko-v1')
         assert 'approved' in rights('buddy-ko-v1')
-        db.execute("update voice set ref_sha='x' where voice_id='buddy-ko-v1'")
+
+
+@pytest.mark.parametrize('col', ['ref_sha', 'reference_text_sha', 'locale'])
+def test_a_different_voice_under_the_same_name_does_not_get_the_rights(tmp_path, col):
+    """舊列的參考錄音、文字或語言不同：拒絕，而且授權仍是待定（就算呼叫端接住錯誤後照樣 commit）。"""
+    db = vc.connect(tmp_path / 'work')
+    pending = 'local trial; release rights pending'
+    vc.register_voice(db, 'buddy-ko-v1')
+    db.execute(f"update voice set {col}='x', rights_ref=?", (pending,))
+    with db:
+        db.execute('begin')
         with pytest.raises(SystemExit):
-            vc.register_voice(db, 'buddy-ko-v1')   # 參考錄音不同仍要報錯
+            vc.register_voice(db, 'buddy-ko-v1')
+    assert db.execute('select rights_ref from voice').fetchone()[0] == pending

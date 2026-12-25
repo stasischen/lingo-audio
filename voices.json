@@ -22,7 +22,7 @@
    "ref": "buddy-ko-v1.wav",
    "sha256": "3fc8eb55ebb7047ae670c431fb6ba887d9da36c7af861e76d4f97ce2786cf618",
    "profile": "single_chunk",
-   "rights": "public use approved by owner 2026-12-25; Fish Audio Community License 1.0: show \"Built with Fish Audio\", yearly revenue under US$500,000, outputs must not train other voice models",
+   "rights": "approved by owner 2026-12-25 only for the current Lunni voice (buddy-ko-v1) on the existing official Lingo website; any other use is not approved. Conditions (Fish Audio Community License 1.0): show \"Built with Fish Audio\" on the site's About & Copyright page; yearly revenue under US$500,000, above that a separate license is required; outputs must not train other voice models",
    "text": "안녕하세요. 오늘은 같이 한국어를 공부해요. 학교. 학교에 가요. 잘했어요! 한 번 더 해 볼까요?"
   }
  },
