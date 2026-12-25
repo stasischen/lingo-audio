@@ -102,9 +102,13 @@ def recipe(voice_id):
 
 
 def register_voice(db, voice_id):
+    """授權狀態寫在 voices.json 各聲音的 rights；沒寫就是還沒核准公開。之後核准了，舊目錄裡的那一列跟著更新，其他欄位仍不可變。"""
     v = voice_config()['voices'][voice_id]
-    put(db, 'voice', {'voice_id': voice_id, 'locale': 'ko-KR', 'ref_sha': v.get('sha256') or 'name:' + v['ref'],
-                      'reference_text_sha': digest(v['text']), 'rights_ref': 'local trial; release rights pending'})
+    rights = v.get('rights') or 'local trial; release rights pending'
+    row = {'voice_id': voice_id, 'locale': 'ko-KR', 'ref_sha': v.get('sha256') or 'name:' + v['ref'],
+           'reference_text_sha': digest(v['text']), 'rights_ref': rights}
+    put(db, 'voice', row, [c for c in row if c != 'rights_ref'])   # 先確認是同一個聲音，不同就在這裡報錯，授權不動
+    db.execute('update voice set rights_ref=? where voice_id=? and rights_ref<>?', (rights, voice_id, rights))
 
 
 def render_key(voice_id, spoken, reading, style):
